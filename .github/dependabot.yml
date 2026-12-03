@@ -2,9 +2,12 @@
 #
 # The npm ecosystem is the one that understands package.json together with
 # pnpm-lock.yaml, and it rewrites both; nothing pnpm-specific belongs here.
+# github-actions keeps the `uses:` pins current — in the workflows under
+# .github/workflows and in action.yml, so the composite Action's own actions too.
+#
 # Dependabot only opens the pull request. Merging is a separate concern, in
-# .github/workflows/dependabot-auto-merge.yml: patch and minor updates merge
-# themselves once the required checks on main pass, majors wait for a human.
+# .github/workflows/dependabot-auto-merge.yml: every update, a major included,
+# arms auto-merge and lands once the required checks on main pass.
 #
 # Version updates keep Dependabot's default three-day cooldown, so a release
 # must be three days old before it is proposed. Security updates ignore both the
@@ -33,3 +36,22 @@ updates:
       include: scope
     labels:
       - dependencies
+
+  - package-ecosystem: github-actions
+    directory: '/'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:30'
+      timezone: Asia/Shanghai
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    labels:
+      - dependencies
+    ignore:
+      # The release process owns this pin: cz bump rewrites it from version_files
+      # in .cz.toml together with package.json, so migrate.yml always runs this
+      # repository's own release rather than one Dependabot picked.
+      - dependency-name: QZLin/dsh-migrate-bot
