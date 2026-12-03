@@ -38,7 +38,7 @@ Every document uses these terms as written here and does not redefine them. *Rep
 
 | Term | Definition | In code and configuration | Replaces |
 |---|---|---|---|
-| **rules** | The instructions in `AGENTS.md` that every agent session in this repository follows. | — | standing orders |
+| **rules** | The instructions every change in this repository follows: the engineering principles and the documentation standard. | `docs/engineering.md`, `docs/AGENTS.md` | standing orders |
 | **gate** | A deterministic repository check run by `pnpm run gates`. | `scripts/verify-*.ts` | — |
 | **feature catalog** | The table of user-facing capabilities, their entry point, implementation, and owning document. | `docs/features.md` | feature table |
 | **design decision** | A binding choice recorded in the Design decisions section of its owning document and linked from `docs/decisions.md`. | Design decisions sections | decision record |

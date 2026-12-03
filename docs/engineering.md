@@ -1,6 +1,6 @@
 # Engineering principles
 
-These principles bind every change to this repository, whether a person or an agent makes it. [AGENTS.md](../AGENTS.md) carries one standing order for each principle and links here; this document is the complete statement. Terms follow the [glossary](glossary.md).
+These principles bind every change to this repository, whether a person or an agent makes it. This document is the complete statement. Terms follow the [glossary](glossary.md).
 
 ## 1. Persistent data design
 
@@ -82,7 +82,7 @@ When a decision spans commits, the commit that mainly implements it carries the 
 
 ## 12. Verification
 
-Run the targeted checks that cover this change and its directly affected paths, including affected tests and contract checks in related projects; do not run the full suite by default. The pre-commit gates and CI's full run are gates, not a substitute for choosing those checks. Do not add a test for every small change or force tests onto a feature already slated for deletion. When a shared path's preconditions change, each affected caller lifecycle from [principle 7](#7-end-to-end-flows-and-resource-symmetry) gets at least one case. Tests enter through production entry points and let production code perform its own prerequisite steps; a test never performs a step production code should have done. Test doubles are never looser than the real implementation: they lock, validate state, simulate failure, and return per the real contract. Assertions state user-visible results. Every new failure path emits a traceable log line or event at a level that matches whether a human must act.
+Run the targeted checks that cover this change and its directly affected paths, including affected tests and contract checks in related projects; do not run the full suite by default. The pre-commit gates and CI's full run are gates, not a substitute for choosing those checks. Do not add a test for every small change or force tests onto a feature already slated for deletion. When a shared path's preconditions change, each affected caller lifecycle from [principle 7](#7-end-to-end-flows-and-resource-symmetry) gets at least one case. Tests enter through production entry points and let production code perform its own prerequisite steps; a test never performs a step production code should have done. Test doubles are never looser than the real implementation: they lock, validate state, simulate failure, and return per the real contract. Assertions state user-visible results. Every new failure path emits a traceable log line or event at a level that matches whether a human must act. Repository-owned verification tooling adds no dependencies: the gates in `scripts/` use the Node standard library, TypeScript and the repository's own modules.
 
 ## 13. Reporting
 

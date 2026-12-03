@@ -1,18 +1,18 @@
 /**
  * Gate: `docs/index.md` is a complete, resolvable index of the repository's docs.
  *
- * The index is the progressive-disclosure entry point: `AGENTS.md` carries
- * rules and links here, and this table is what sends a reader to the
- * one document — and the one section — that owns a subject. A hand-maintained
- * table like that rots in two directions, and this gate closes both:
+ * The index is the progressive-disclosure entry point: `README.md` is where a
+ * reader starts, and this table is what sends them to the one document — and
+ * the one section — that owns a subject. A hand-maintained table like that rots
+ * in two directions, and this gate closes both:
  *
  *   - A row can point somewhere that no longer exists. Every row's home file is
  *     checked on disk and every entry-point anchor is computed from the target
  *     document's headings, so a renamed heading fails here rather than silently
  *     dropping a reader at the top of a page.
  *   - A document can be added and never indexed, which makes it unreachable
- *     through the documented path. Every Markdown file under `docs/` and the two
- *     root entry points must appear as a row's home.
+ *     through the documented path. Every Markdown file under `docs/` and the
+ *     root entry point must appear as a row's home.
  *
  * The table shape is enforced because the gate has to read it: one topic, one
  * backticked home path, and exactly one entry-point link per row.
@@ -26,7 +26,7 @@ import { isFile, normalize, readText, rel, repoFiles, REPO_ROOT } from './repo.t
 export const INDEX_PATH = 'docs/index.md'
 
 /** Root entry points that must be reachable from the index. */
-const REQUIRED_HOMES = ['README.md', 'AGENTS.md']
+const REQUIRED_HOMES = ['README.md']
 
 /** One parsed index row. */
 interface IndexRow {

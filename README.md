@@ -63,4 +63,4 @@ The Action is a composite Action: it installs Node and pnpm on the runner, build
 
 ## Contributing
 
-[AGENTS.md](AGENTS.md) holds the rules for working in this repository, and [docs/index.md](docs/index.md) lists every document. Run `pnpm run gates` and `pnpm test` before pushing.
+[AGENTS.md](AGENTS.md) states the package manager rule, [docs/engineering.md](docs/engineering.md) holds the rules every change follows, and [docs/index.md](docs/index.md) lists every document and the section that owns each subject. Run `pnpm run gates` and `pnpm test` before pushing.

@@ -1,6 +1,6 @@
 # Documentation index
 
-The entry point to the documentation: `AGENTS.md` holds the rules and links here, and this table sends a reader to the one document, and the one section, that owns a subject. Read the rows for [README.md](../README.md) and [AGENTS.md](../AGENTS.md) first; everything else is looked up when a task needs it rather than read up front.
+The entry point to the documentation: [README.md](../README.md) is where a consumer and a contributor start, and this table sends a reader to the one document, and the one section, that owns a subject. Read the README rows first; everything else is looked up when a task needs it rather than read up front.
 
 `scripts/verify-doc-index.ts` computes every entry point below from the target document's actual headings, and fails when a section is renamed, a home disappears, or a document is added without a row. The shape is fixed for the same reason: one topic, one backticked home path, and exactly one link, whose path must equal the home and whose fragment must name a real section.
 
@@ -27,7 +27,6 @@ The entry point to the documentation: `AGENTS.md` holds the rules and links here
 | Why the checks are keyless, and what that bounds | `docs/design/checks.md` | [What a check may read](design/checks.md#what-a-check-may-read) |
 | Every state, transition and guard of the migration statechart | `docs/reference/workflow.md` | [States](reference/workflow.md#states) |
 | Every configuration key, its type and its default | `docs/reference/configuration.md` | [Configuration reference](reference/configuration.md#configuration-reference) |
-| The rules for every agent session in this repository | `AGENTS.md` | [Repository invariants](../AGENTS.md#repository-invariants) |
 | Every project term, its name in code, and the words it replaces | `docs/glossary.md` | [Migrations](glossary.md#migrations) |
 | The full engineering principles every change follows | `docs/engineering.md` | [Persistent data design](engineering.md#1-persistent-data-design) |
 | The user-facing capability catalog | `docs/features.md` | [Feature catalog](features.md#feature-catalog) |

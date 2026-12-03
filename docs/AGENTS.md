@@ -1,6 +1,6 @@
 # AGENTS.md — the documentation standard
 
-Rules for the documents in this repository. [docs/index.md](index.md) is the index they are looked up through, [glossary.md](glossary.md) defines their terms, and [../AGENTS.md](../AGENTS.md) holds the rules for code and commits.
+Rules for the documents in this repository. [docs/index.md](index.md) is the index they are looked up through, [glossary.md](glossary.md) defines their terms, and [engineering.md](engineering.md) holds the rules for code and commits.
 
 ## The tier taxonomy: one home per fact
 
@@ -9,7 +9,7 @@ Each fact has exactly one home — the tier whose job it is. Everywhere else, li
 | Tier | Job | Does not belong there |
 |---|---|---|
 | [../README.md](../README.md) | The product: what the Action does, and where a consumer and a contributor start | Design rationale, open work, the installation steps, which [operations/](operations/install.md) owns, and the configuration table, which [reference/](reference/configuration.md) owns |
-| [../AGENTS.md](../AGENTS.md) | Rules an agent needs in context every session, one to three lines each | Worked examples, incident narratives, anything restated from a linked home |
+| [../AGENTS.md](../AGENTS.md) | The one rule an agent needs in context every session: use pnpm, not npm | Every other rule, which the document owning its subject holds |
 | [glossary.md](glossary.md) | Every project term, once | Procedures, rationale |
 | [features.md](features.md) | The user-facing capability catalog: entry point, implementation, and owning document | Detailed behaviour, which the owning document states |
 | [engineering.md](engineering.md) | The full engineering principles every change follows | Project-specific facts, which the owning document states |
@@ -20,11 +20,11 @@ Each fact has exactly one home — the tier whose job it is. Everywhere else, li
 | [design/](design/workflow.md) | How a mechanism works, why it is shaped that way, what it guarantees | Procedures, current task state |
 | [operations/](operations/install.md) | Procedures: installing the Action, releasing it | Design rationale |
 
-Placement in one line: current behaviour → README; configuration and the workflow → `reference/`, generated; installing and releasing → `operations/`; a rule → AGENTS.md; how a mechanism works → `design/`.
+Placement in one line: current behaviour → README; configuration and the workflow → `reference/`, generated; installing and releasing → `operations/`; a rule → the document that owns its subject, `engineering.md` for code and commits and this document for documentation; how a mechanism works → `design/`.
 
 ## The index is computed, not trusted
 
-[index.md](index.md) is the progressive-disclosure entry point, and `scripts/verify-doc-index.ts` holds it to that: each row's home must exist, its entry-point anchor must match a heading the gate computes from the target document, and every Markdown file under `docs/` plus `../README.md` and `../AGENTS.md` must appear as some row's home. A renamed heading or an unindexed new document fails CI.
+[index.md](index.md) is the progressive-disclosure entry point, and `scripts/verify-doc-index.ts` holds it to that: each row's home must exist, its entry-point anchor must match a heading the gate computes from the target document, and every Markdown file under `docs/` plus `../README.md` must appear as some row's home. A renamed heading or an unindexed new document fails CI.
 
 Rows keep a fixed shape because the gate reads them: one topic, one backticked repository-root-relative home path, and exactly one link whose path resolves to that home and whose fragment names a real section. Link paths are written relative to the index, because that is what renders.
 
