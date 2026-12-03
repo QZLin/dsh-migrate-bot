@@ -1,23 +1,23 @@
 # Dependabot opens the pull request; this workflow is what merges it.
 #
 # Dependabot never merges on its own. GitHub's auto-merge does, once the
-# protection rule on main is satisfied, so main must require the `test` and
+# protection rule on main is satisfied, so main requires the `test` and
 # `composite` checks and the repository must allow auto-merge; `gh pr merge
 # --auto` fails outright while auto-merge is disabled.
 #
-# pull_request_target, not pull_request: a workflow started by a Dependabot pull
-# request through `pull_request` gets a read-only token, which cannot merge.
-# This job never checks out the pull request's code, so the write token is not
-# reachable from it, and the `if` keeps it to Dependabot's own pull requests.
+# The permissions block is not optional. A workflow Dependabot triggers gets a
+# read-only GITHUB_TOKEN, and declaring `contents` and `pull-requests` as write
+# is the documented way to raise it. `pull_request_target` is no way around that
+# — for a pull request whose base ref Dependabot created, its token is read-only
+# as well — and a public repository now blocks that event by default.
 #
-# Majors are left alone on purpose: an update type is the highest semver change
-# in the pull request, so a major in any grouped update keeps the whole pull
-# request for a human.
+# Majors are left alone on purpose: the update type is the highest semver change
+# in the pull request, so one major keeps the whole pull request for a human.
 
 name: dependabot-auto-merge
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
   auto-merge:
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
-      !github.event.pull_request.draft
+      github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
       - id: metadata

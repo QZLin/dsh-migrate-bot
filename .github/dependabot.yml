@@ -23,13 +23,13 @@ updates:
     # Raise the range in package.json together with the lockfile: consumers of
     # this package install from the published manifest, not from this lockfile.
     versioning-strategy: increase
-    # Pull request titles are the commit messages, and a squash merge lands the
-    # title as the commit subject, so this keeps them conventional:
-    # `chore(deps): Bump semver from 7.8.5 to 7.9.0` for runtime dependencies,
-    # `chore(deps-dev): …` for development ones. `chore` is deliberately not a
-    # type cz bump parses, so dependency bumps stay out of the changelog.
+    # Commit and pull request titles carry the conventional type `build` and the
+    # scope `deps` or `deps-dev`. Dependabot infers that from the repository's
+    # history already, which is the form it proposes; stating it here keeps it
+    # explicit. `build` is not a type cz bump parses, so dependency bumps stay
+    # out of the changelog.
     commit-message:
-      prefix: chore
+      prefix: build
       include: scope
     labels:
       - dependencies
