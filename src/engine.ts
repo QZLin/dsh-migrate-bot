@@ -27,7 +27,7 @@ export interface ActivityResult {
 export type ActivityRunner = (request: ActivityRequest, context: MigrationContext) => Promise<ActivityResult>
 
 /** Activities whose effect leaves the job; the log is pushed right after each. */
-const EFFECTFUL = new Set<ActivityRequest['activity']>(['publishProposal'])
+const EFFECTFUL = new Set<ActivityRequest['activity']>(['publishProposal', 'mergeProposal'])
 
 export class EngineError extends Error {
   override readonly name = 'EngineError'
@@ -161,6 +161,8 @@ function outcomeOf(event: MigrationEvent): string {
       return `  ${event.changes.length} change(s): ${inline(event.detail, 300)}`
     case 'check.done':
       return `  ${event.result.outcome}${event.result.fingerprint === '' ? '' : `: ${inline(event.result.fingerprint, 300)}`}`
+    case 'merge.deferred':
+      return `  automatic merge deferred: ${inline(event.detail, 600)}`
     case 'activity.error':
       return `  ${event.activity} failed: ${inline(event.detail, 600)}`
     default:
@@ -172,6 +174,8 @@ function describe(request: ActivityRequest): string {
   switch (request.activity) {
     case 'check':
       return `${request.check} check`
+    case 'mergeProposal':
+      return 'merge the verified proposal head'
     case 'publishProposal':
       return request.draft ? 'publish the proposal as a draft' : 'publish the proposal'
     case 'bump':

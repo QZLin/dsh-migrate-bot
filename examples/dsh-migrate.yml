@@ -4,6 +4,9 @@
 
 target: latest
 
+# Opt-in: merge passing, non-draft proposals at their verified head commit.
+# autoMerge: true
+
 bump:
   # Raise each plugin's own `version` by a patch during the dependency update.
   ownVersion: true

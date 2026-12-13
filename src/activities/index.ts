@@ -4,6 +4,7 @@ import { pluginNames } from '../plugins.ts'
 import { renderProposal } from '../github/templates.ts'
 import { bumpTree } from './bump.ts'
 import { CheckRunner } from './checks.ts'
+import { mergeProposal } from './merge.ts'
 import { publishProposal } from './proposal.ts'
 import type { ActivityRunner } from '../engine.ts'
 import type { MigrateConfig } from '../config/schema.ts'
@@ -46,6 +47,10 @@ export function createActivities(deps: ActivityDeps): ActivityRunner {
       }
       case 'inspectTree':
         return { event: { type: 'tree.inspected', changed: isTreeChanged(deps.workdir), files: changedPaths(deps.workdir).length } }
+      case 'mergeProposal': {
+        if (deps.github === undefined || context.proposal === undefined) throw new Error('merging needs a GitHub token and a proposal')
+        return { event: await mergeProposal(deps.github.client, deps.github.repository, context.proposal, context.failure !== undefined, deps.github.defaultBranch) }
+      }
       case 'publishProposal': {
         if (deps.github === undefined) throw new Error('publishing needs a GitHub token')
         const documents = renderProposal({

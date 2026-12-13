@@ -22,9 +22,14 @@ stateDiagram-v2
   concluding --> failed
   publishing --> settled
   concluded --> settled
+  settled --> merging
   settled --> awaitingMerge
   settled --> unpublished
   settled --> compatible
+  merging --> accepted
+  merging --> rejected
+  merging --> awaitingMerge
+  awaitingMerge --> merging
   awaitingMerge --> accepted
   awaitingMerge --> rejected
   awaitingMerge --> superseded
@@ -52,6 +57,7 @@ An *activity* state asks the engine for one activity and leaves on its result. A
 | `publishing` | activity | computed from the context | Push the proposal branch and open or update the pull request and any enabled companion issue, as a draft when a check failed. |
 | `concluded` | decision |  |  |
 | `settled` | decision |  |  |
+| `merging` | activity | `mergeProposal` | Merge the passing proposal at its recorded head commit, subject to repository rules. |
 | `awaitingMerge` | waiting |  | Wait for the maintainer to merge, close, or replace the proposal. |
 | `compatible` | final |  | The bumped tree passes every check, and nothing changed, so there is nothing to propose. |
 | `unpublished` | final |  | The tree changed and publishing is turned off. |
@@ -80,9 +86,14 @@ Transitions of one state are tried in order; the first whose guard holds is take
 | `concluding` | `tree.inspected` | — | `concluded` |
 | `publishing` | `proposal.published` | — | `settled` |
 | `concluded` | immediately | — | `settled` |
+| `settled` | immediately | `autoMergeReady` | `merging` |
 | `settled` | immediately | `concludedIn(awaitingMerge)` | `awaitingMerge` |
 | `settled` | immediately | `concludedIn(unpublished)` | `unpublished` |
 | `settled` | immediately | — | `compatible` |
+| `merging` | `pull-request.closed` | `proposalMerged` | `accepted` |
+| `merging` | `pull-request.closed` | `proposalClosed` | `rejected` |
+| `merging` | `merge.deferred` | — | `awaitingMerge` |
+| `awaitingMerge` | `merge.requested` | `autoMergeReady` | `merging` |
 | `awaitingMerge` | `pull-request.closed` | `proposalMerged` | `accepted` |
 | `awaitingMerge` | `pull-request.closed` | `proposalClosed` | `rejected` |
 | `awaitingMerge` | `proposal.superseded` | — | `superseded` |
@@ -91,6 +102,7 @@ Transitions of one state are tried in order; the first whose guard holds is take
 
 | Guard | Holds when |
 | --- | --- |
+| `autoMergeReady` | Automatic merging is enabled, at least one check passed, no check failed, and the proposal is not a draft. |
 | `queueEmpty` | Every check of the pass has run. |
 | `checkFailed` | The check failed. |
 | `changedAndPublish` | The tree changed and publishing is on. |
@@ -118,4 +130,6 @@ Every activity result and every event from outside the job, as the event log sto
 | `proposal.published` | `proposal` |
 | `activity.error` | `activity`, `detail` |
 | `pull-request.closed` | `number`, `merged`, `mergeSha` |
+| `merge.requested` |  |
+| `merge.deferred` | `detail` |
 | `proposal.superseded` | `by` |

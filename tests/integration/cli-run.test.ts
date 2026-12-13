@@ -222,3 +222,50 @@ test('a failing check proposes a draft that says what failed, and repairs nothin
     repo.cleanup()
   }
 })
+
+for (const blockedInitially of [false, true]) {
+  test(`the CLI delegates automatic merging ${blockedInitially ? 'on a later run after a blocked attempt' : 'on the first run'}`, async () => {
+    const github = new FakeGitHub('acme/plugin')
+    const { repo, bin, output } = prepare('true')
+    const config = join(repo.work, '.github', 'dsh-migrate.yml')
+    writeFileSync(config, `autoMerge: true\n${readFileSync(config, 'utf8')}`)
+    repo.git(['add', '.github/dsh-migrate.yml'])
+    repo.git(['commit', '--quiet', '-m', 'enable automatic merging'])
+    repo.git(['push', '--quiet', 'origin', 'HEAD:main'])
+    github.mergeStatus = blockedInitially ? 405 : 200
+    // The HTTP fake reads the actual proposal branch, as GitHub does after a push.
+    const fetchImpl: typeof fetch = async (url, init) => {
+      if ((url instanceof Request ? url.method : init?.method ?? 'GET') === 'GET') {
+        for (const pull of github.pulls.values()) pull.head.sha = repo.git(['rev-parse', pull.head.ref], repo.remote)
+      }
+      return github.fetch(url, init)
+    }
+    const server = await serve(fetchImpl)
+    try {
+      const env = { ...environment(repo, bin, output, server.url), GITHUB_STEP_SUMMARY: join(repo.work, '..', 'summary') }
+      const args = ['bump', '--workdir', repo.work, '--target', '0.2.0']
+      const first = await run(args, env)
+      assert.equal(first.status, 0, first.output)
+      const pull = [...github.pulls.values()][0]
+      assert.equal(pull?.merged, !blockedInitially)
+      if (blockedInitially) {
+        assert.match(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /Repository rules prevent merging/)
+        github.mergeStatus = 200
+        const fresh = repo.clone()
+        const next = await run(['bump', '--workdir', fresh, '--target', '0.2.0'], { ...env, DSH_MIGRATE_HOME: join(fresh, '..', 'retry-home') })
+        assert.equal(next.status, 0, next.output)
+        assert.equal(pull?.merged, true, next.output)
+        assert.match(next.output, /merge the verified proposal head/)
+      } else {
+        assert.match(readFileSync(output, 'utf8'), /status=accepted/)
+      }
+      const entries = new StateStore(repo.clone()).read().logs.get('0.2.0') ?? []
+      assert.equal(entries.filter(entry => entry.kind === 'event' && entry.event.type === 'bump.done').length, 1)
+      assert.equal(github.pulls.size, 1)
+      assert.match(repo.git(['show', 'dsh-migrate/state:badge.json'], repo.remote), /"message": "dsh-v0\.2\.0"/)
+    } finally {
+      await server.close()
+      repo.cleanup()
+    }
+  })
+}

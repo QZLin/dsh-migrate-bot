@@ -147,7 +147,7 @@ function workflow(): string {
     if (description === undefined) throw new Error(`guard ${guard} has no description in GUARD_DESCRIPTIONS`)
     return `| \`${guard}\` | ${description} |`
   })
-  const everyCheck: Settings = { checks: { boot: true, web: true }, publish: true, ownVersion: true }
+  const everyCheck: Settings = { checks: { boot: true, web: true }, publish: true, ownVersion: true, autoMerge: false }
   const eventRows = migrationEventSchema.options.map(option => `| \`${String(option.shape.type.value)}\` | ${Object.keys(option.shape).filter(key => key !== 'type').map(key => `\`${key}\``).join(', ')} |`)
   return page(
     'The migration statechart: every state, transition, guard, check pass and event.',

@@ -15,6 +15,7 @@ export function settings(overrides: Partial<Settings> = {}): Settings {
     checks: { boot: false, web: false },
     publish: true,
     ownVersion: true,
+    autoMerge: false,
     ...overrides,
   }
 }

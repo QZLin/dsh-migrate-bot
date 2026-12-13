@@ -26,6 +26,8 @@ export const configSchema = z.strictObject({
     ownVersion: z.boolean().default(true)
       .describe('Raise each plugin\'s own `version` by a patch during the dependency update.'),
   }).prefault({}),
+  autoMerge: z.boolean().default(false)
+    .describe('Merge a passing, non-draft proposal at its recorded head commit; repository rules still apply.'),
   tests: z.strictObject({
     commands: z.array(z.string().min(1)).min(1).describe('Shell commands that replace the built-in mechanical checks; they run in each plugin\'s directory.'),
   }).optional(),

@@ -54,6 +54,8 @@ function answer(request: ActivityRequest, choices: Choices): MigrationEvent {
     }
     case 'inspectTree':
       return { type: 'tree.inspected', changed: choices.pick([true, false]), files: 1 }
+    case 'mergeProposal':
+      return { type: 'pull-request.closed', number: 2, merged: true }
     case 'publishProposal':
       return {
         type: 'proposal.published',

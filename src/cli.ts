@@ -137,6 +137,7 @@ function migrationInput(runtime: Runtime, target: MigrationInput['target'], veri
       checks: { boot: config.checks.boot.enabled, web: config.checks.web.enabled },
       publish: runtime.github !== undefined,
       ownVersion: config.bump.ownVersion,
+      autoMerge: config.autoMerge,
     },
   }
 }
@@ -160,7 +161,7 @@ async function bump(runtime: Runtime, force: boolean): Promise<number> {
   }
   const target = await resolveTarget(runtime.config.target)
   const engine = engineFor(runtime)
-  await reconcileOpenProposal(runtime, engine)
+  const reconciled = await reconcileOpenProposal(runtime, engine)
   const projection = engine.status()
   const proposal = projection.open?.context.proposal
   const decision = decideStart({
@@ -173,7 +174,7 @@ async function bump(runtime: Runtime, force: boolean): Promise<number> {
   })
   if (decision.action === 'skip') {
     log(`skipped (${decision.reason}): ${inline(decision.detail, 300)}`)
-    report(runtime, engine, undefined, { status: 'skipped', target_tag: target.tag })
+    report(runtime, engine, reconciled, { status: 'skipped', target_tag: target.tag })
     return 0
   }
   excludeIgnoredPaths(runtime.workdir)
@@ -191,14 +192,20 @@ async function bump(runtime: Runtime, force: boolean): Promise<number> {
  * concurrency group waited. Without this a merged proposal would stay open, and
  * the next release would take a closed pull request over.
  */
-async function reconcileOpenProposal(runtime: Runtime, engine: InJobEngine): Promise<void> {
+async function reconcileOpenProposal(runtime: Runtime, engine: InJobEngine): Promise<MigrationView | undefined> {
   const open = engine.status().open
   const pullRequest = open?.context.proposal?.pullRequest.number
   if (open === undefined || pullRequest === undefined || runtime.github === undefined) return
   const state = await pullRequestState(runtime.github.client, runtime.github.repository, pullRequest)
-  if (state.open) return
+  if (state.open) {
+    if (runtime.config.autoMerge && open.context.input.settings.autoMerge
+      && open.context.failure === undefined && !open.context.proposal?.draft) {
+      return await engine.deliver(open.id, { type: 'merge.requested' })
+    }
+    return
+  }
   log(`the proposal's pull request #${String(pullRequest)} was ${state.merged ? 'merged' : 'closed'} without its event reaching this Action; delivering it`)
-  await engine.deliver(open.id, { type: 'pull-request.closed', number: pullRequest, merged: state.merged })
+  return await engine.deliver(open.id, { type: 'pull-request.closed', number: pullRequest, merged: state.merged })
 }
 
 async function check(runtime: Runtime): Promise<number> {

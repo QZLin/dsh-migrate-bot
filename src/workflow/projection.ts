@@ -96,7 +96,7 @@ export function project(logs: ReadonlyMap<string, readonly LogEntry[]>): Project
   const processed = migrations.find(view => view.state !== 'error')
   const verified = migrations.find(view => view.state === 'compatible' || view.context.merged)?.target
   // A proposal is open from its publication until it is merged, closed or replaced.
-  const open = migrations.find(view => view.state === 'awaitingMerge')
+  const open = migrations.find(view => view.state === 'awaitingMerge' || view.state === 'merging')
   return {
     migrations,
     ...(processed === undefined ? {} : { processed }),

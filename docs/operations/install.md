@@ -23,6 +23,10 @@ The first scheduled run bumps to the target release. When a later run skips a re
 
 The migration publishes the [proposal](../design/workflow.md#5-what-a-consumer-sees). Issues may be disabled in the consumer repository; the pull request then carries the migration record. A successful Actions run can report failed checks by publishing a **draft** pull request. Read the check results and the workflow's `status` output before treating a run as verified. Merge a draft once its failure is fixed, or close it and wait for the next release.
 
+To delegate merging to the Action, set `autoMerge: true` in `.github/dsh-migrate.yml`. The default is `false`; no extra merge job or token is needed. The repository must allow merge commits and permit the workflow token to merge under its branch rules. A blocked attempt leaves the PR open with a reason in the step summary; a later dispatch or scheduled run tries again. The [workflow design](../design/workflow.md#5-what-a-consumer-sees) defines which proposals qualify.
+
+Remove consumer workflow steps that merge the proposal. Complete any lockfile or metadata changes before verification; appending a commit after the Action finishes changes the verified head. A PR written with `GITHUB_TOKEN` normally does not trigger another `pull_request` workflow, so required checks that depend on that event may leave automatic merging blocked.
+
 Do not add commits to the branch while the proposal is open: a newer release takes the proposal over with a force-push, and a proposal that carries commits a maintainer made is left alone until it is merged or closed.
 
 ## The state branch

@@ -28,6 +28,7 @@ export type ActivityRequest =
   | { activity: 'check'; check: CheckName; release: 'target' }
   | { activity: 'inspectTree' }
   | { activity: 'publishProposal'; draft: boolean }
+  | { activity: 'mergeProposal' }
 
 export interface MigrationContext {
   input: MigrationInput
@@ -39,6 +40,8 @@ export interface MigrationContext {
   bumpDetail: string
   /** The check that failed, when one did. */
   failure: CheckResult | undefined
+  /** Successful checks in this pass, derived from check events. */
+  checksPassed: number
   warnings: string[]
   proposal: Proposal | undefined
   /** Whether the proposal was merged. */
@@ -60,6 +63,7 @@ type Guard = (args: { context: MigrationContext; event: MigrationEvent }) => boo
 
 /** What each guard means; `docs/reference/workflow.md` prints this table. */
 export const GUARD_DESCRIPTIONS = {
+  autoMergeReady: 'Automatic merging is enabled, at least one check passed, no check failed, and the proposal is not a draft.',
   queueEmpty: 'Every check of the pass has run.',
   checkFailed: 'The check failed.',
   changedAndPublish: 'The tree changed and publishing is on.',
@@ -85,6 +89,8 @@ export const migrationMachine = setup({
     run: (_, _params: ActivityRequest) => {},
   },
   guards: {
+    autoMergeReady: ({ context }) => context.input.settings.autoMerge && context.failure === undefined && context.checksPassed > 0
+      && context.proposal !== undefined && !context.proposal.draft,
     queueEmpty: ({ context }) => context.queue.length === 0,
     checkFailed,
     changedAndPublish: ({ context, event }) => event.type === 'tree.inspected' && event.changed
@@ -109,6 +115,7 @@ export const migrationMachine = setup({
     changes: [],
     bumpDetail: '',
     failure: undefined,
+    checksPassed: 0,
     warnings: [],
     proposal: undefined,
     merged: false,
@@ -159,7 +166,7 @@ export const migrationMachine = setup({
                 target: '#migration.concluding',
                 actions: assign({ failure: ({ event }) => event.result }),
               },
-              { target: 'next', actions: assign({ queue: ({ context }) => context.queue.slice(1) }) },
+              { target: 'next', actions: assign({ queue: ({ context }) => context.queue.slice(1), checksPassed: ({ context, event }) => context.checksPassed + (event.result.outcome === 'pass' ? 1 : 0) }) },
             ],
           },
         },
@@ -197,14 +204,27 @@ export const migrationMachine = setup({
     },
     settled: {
       always: [
+        { guard: 'autoMergeReady', target: 'merging' },
         { guard: { type: 'concludedIn', params: { state: 'awaitingMerge' } }, target: 'awaitingMerge' },
         { guard: { type: 'concludedIn', params: { state: 'unpublished' } }, target: 'unpublished' },
         { target: 'compatible' },
       ],
     },
+    merging: {
+      description: 'Merge the passing proposal at its recorded head commit, subject to repository rules.',
+      entry: { type: 'run', params: { activity: 'mergeProposal' } },
+      on: {
+        'pull-request.closed': [
+          { guard: 'proposalMerged', target: 'accepted', actions: assign({ merged: true }) },
+          { guard: 'proposalClosed', target: 'rejected' },
+        ],
+        'merge.deferred': { target: 'awaitingMerge', actions: assign({ warnings: ({ event }) => [event.detail] }) },
+      },
+    },
     awaitingMerge: {
       description: 'Wait for the maintainer to merge, close, or replace the proposal.',
       on: {
+        'merge.requested': { guard: 'autoMergeReady', target: 'merging' },
         'pull-request.closed': [
           { guard: 'proposalMerged', target: 'accepted', actions: assign({ merged: true }) },
           { guard: 'proposalClosed', target: 'rejected' },

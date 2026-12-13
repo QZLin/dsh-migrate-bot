@@ -31,7 +31,7 @@ inputs:
     default: 'false'
 outputs:
   status:
-    description: compatible, proposed, unpublished, failed, error, skipped, or the state an event left the migration in
+    description: compatible, proposed, accepted, unpublished, failed, error, skipped, or the state an event left the migration in
     value: ${{ steps.run.outputs.status }}
   target_tag:
     description: The target release tag

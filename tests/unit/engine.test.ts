@@ -1,5 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createActivities } from '../../src/activities/index.ts'
+import { parseConfig } from '../../src/config/load.ts'
+import { FakeGitHub } from '../support/github.ts'
+import { GitHubClient } from '../../src/github/client.ts'
+import { logEntrySchema } from '../../src/workflow/model.ts'
 import { InJobEngine, type ActivityRunner } from '../../src/engine.ts'
 import { BADGE_FILE, logPath, serializeLog, StateStore, STATE_BRANCH } from '../../src/state/store.ts'
 import { checkout, type Checkout } from '../support/repository.ts'
@@ -21,6 +26,8 @@ function scripted(published: Proposal, calls: ActivityRequest[] = [], check: Mig
         return { event: check }
       case 'inspectTree':
         return { event: { type: 'tree.inspected', changed: true, files: 1 } }
+      case 'mergeProposal':
+        return { event: { type: 'pull-request.closed', number: published.pullRequest.number, merged: true } }
       case 'publishProposal':
         return { event: { type: 'proposal.published', proposal: { ...published, draft: request.draft } } }
     }
@@ -81,6 +88,8 @@ test('a migration whose bump changed nothing and whose checks fail ends failed, 
           return { event: failedEvent() }
         case 'inspectTree':
           return { event: { type: 'tree.inspected', changed: false, files: 0 } }
+        case 'mergeProposal':
+          throw new Error('nothing to merge')
         case 'publishProposal':
           throw new Error('nothing to publish')
       }
@@ -126,9 +135,9 @@ test('a newer release takes over the open proposal and the old migration ends su
 test('an activity that throws ends the migration in error, and the error is recorded', async () => {
   const repo = checkout()
   try {
-    const failing: ActivityRunner = async (request) => {
+    const failing: ActivityRunner = async (request, context) => {
       if (request.activity === 'check') throw new Error('npm registry unreachable')
-      return await scripted(proposal(9))(request, { input: plain, queue: [], changes: [], bumpDetail: '', failure: undefined, warnings: [], proposal: undefined, merged: false, concluded: undefined })
+      return await scripted(proposal(9))(request, context)
     }
     const view = await engine(repo, failing).start('0.2.0', plain)
     assert.equal(view.state, 'error')
@@ -194,6 +203,88 @@ test('a PR-only proposal persists, replays and is accepted without an issue link
     assert.equal(event?.kind === 'event' && event.event.type === 'proposal.published' && event.event.proposal.issue === undefined, true)
     const accepted = await engine(repo, scripted(published)).deliver('0.2.0', { type: 'pull-request.closed', number: 9, merged: true })
     assert.equal(accepted.state, 'accepted')
+  } finally {
+    repo.cleanup()
+  }
+})
+
+for (const failing of [false, true]) {
+  test(`opt-in automatic merging ${failing ? 'leaves a failed draft open' : 'accepts and verifies the proposal'}`, async () => {
+    const repo = checkout()
+    try {
+      const calls: ActivityRequest[] = []
+      const activities = scripted(proposal(9), calls, failing ? failedEvent() : passedEvent())
+      const view = await engine(repo, activities).start('0.2.0', input('0.2.0', { settings: { ...plain.settings, autoMerge: true } }))
+      assert.equal(view.state, failing ? 'awaitingMerge' : 'accepted')
+      assert.equal(calls.some(request => request.activity === 'mergeProposal'), !failing)
+      const reader = engine(repo, activities, repo.clone())
+      assert.equal(reader.status().verified?.version, failing ? undefined : '0.2.0')
+    } finally {
+      repo.cleanup()
+    }
+  })
+}
+
+test('a deferred automatic merge persists its reason and a later run retries without bumping again', async () => {
+  const repo = checkout()
+  try {
+    const calls: ActivityRequest[] = []
+    const base = scripted(proposal(9), calls)
+    let blocked = true
+    const activities: ActivityRunner = async (request, context) => {
+      if (request.activity === 'mergeProposal' && blocked) return { event: { type: 'merge.deferred', detail: 'Required checks are pending' } }
+      return base(request, context)
+    }
+    const first = await engine(repo, activities).start('0.2.0', input('0.2.0', { settings: { ...plain.settings, autoMerge: true } }))
+    assert.equal(first.state, 'awaitingMerge')
+    assert.deepEqual(first.context.warnings, ['Required checks are pending'])
+    blocked = false
+    const later = engine(repo, activities, repo.clone())
+    assert.equal((await later.deliver('0.2.0', { type: 'merge.requested' })).state, 'accepted')
+    assert.equal(calls.filter(request => request.activity === 'bump').length, 1)
+  } finally {
+    repo.cleanup()
+  }
+})
+
+test('the engine enters the production merge activity and persists GitHub confirmation', async () => {
+  const repo = checkout()
+  try {
+    const published = proposal(9)
+    const github = new FakeGitHub()
+    github.addPull({ number: 9, head: { ref: published.branch, sha: published.headSha } })
+    const production = createActivities({
+      workdir: repo.work, config: parseConfig({ autoMerge: true }), env: {},
+      github: { client: new GitHubClient('token', { GITHUB_API_URL: 'https://api.test' }, github.fetch), repository: { owner: 'acme', name: 'plugin' }, defaultBranch: 'main' },
+      home: repo.work, runId: 'test', secrets: [], log: () => {},
+    })
+    const base = scripted(published)
+    const activities: ActivityRunner = (request, context) => request.activity === 'mergeProposal' ? production(request, context) : base(request, context)
+    const view = await engine(repo, activities).start('0.2.0', input('0.2.0', { settings: { ...plain.settings, autoMerge: true } }))
+    assert.equal(view.state, 'accepted')
+    assert.equal(github.pulls.get(9)?.merged, true)
+    assert.equal(github.requests.filter(request => request.method === 'PUT').length, 1)
+    assert.equal(engine(repo, activities, repo.clone()).status().verified?.version, '0.2.0')
+  } finally {
+    repo.cleanup()
+  }
+})
+
+test('released event logs without autoMerge retain manual merging', () => {
+  const raw = JSON.parse(JSON.stringify({ kind: 'started', at: '2026-10-10T00:00:00.000Z', run: 'old', input: plain }))
+  delete raw.input.settings.autoMerge
+  const entry = logEntrySchema.parse(raw)
+  assert.equal(entry.kind === 'started' && entry.input.settings.autoMerge, false)
+})
+
+test('automatic merging requires at least one successful check', async () => {
+  const repo = checkout()
+  try {
+    const calls: ActivityRequest[] = []
+    const skipped = { ...passedEvent(), result: { check: 'mechanical' as const, outcome: 'skipped' as const, fingerprint: '', detail: 'no checks' } }
+    const view = await engine(repo, scripted(proposal(9), calls, skipped)).start('0.2.0', input('0.2.0', { settings: { ...plain.settings, autoMerge: true } }))
+    assert.equal(view.state, 'awaitingMerge')
+    assert.equal(calls.some(request => request.activity === 'mergeProposal'), false)
   } finally {
     repo.cleanup()
   }
