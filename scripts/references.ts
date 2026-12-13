@@ -62,7 +62,7 @@ function configRows(schema: JsonSchema, prefix: string, defaults = true): string
     } else if (typeof child.additionalProperties === 'object' && child.additionalProperties.properties !== undefined) {
       rows.push(row(key, 'mapping', '—', child.description, defaults), ...configRows(child.additionalProperties, `${key}.<id>`, defaults))
     } else {
-      const fallback = child.default === undefined || typeof child.default === 'object' ? '—' : `\`${String(child.default)}\``
+      const fallback = Array.isArray(child.default) ? `\`${JSON.stringify(child.default)}\`` : child.default === undefined || typeof child.default === 'object' ? '—' : `\`${String(child.default)}\``
       rows.push(row(key, typeOf(child), fallback, child.description, defaults))
     }
   }

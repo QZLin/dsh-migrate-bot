@@ -10,7 +10,7 @@ For each consumer repository and target release, one migration, which covers the
 2. runs the [checks](docs/design/checks.md#the-checks) — mechanical (dependency contract, build, typecheck, tests), boot, and web — and stops at the first failure;
 3. proposes the changed tree on the branch `dsh-migrate/proposal`, with a pull request and, when Issues are enabled, a companion issue that carry the changed fields and the output of every check. A migration whose checks failed publishes the same proposal as a draft, so the change and its failure are read together.
 
-Consumers can opt into [automatic merging](docs/operations/install.md#the-proposal) of passing proposals at their verified head commit.
+Consumers can use [repository hooks and automatic merging](docs/operations/install.md#the-proposal) to prepare metadata and lockfiles before verification, then merge passing proposals at their verified head commit.
 
 A newer release takes over the open proposal instead of opening a second one. A repository that a release already leaves alone is skipped, and so is a release whose own proposal is still open. The workflow is specified as a statechart; its states and transitions are in the [workflow reference](docs/reference/workflow.md), and the design is in [docs/design/workflow.md](docs/design/workflow.md).
 

@@ -58,3 +58,10 @@ test('automatic merging is opt-in', () => {
   assert.equal(parseConfig({ autoMerge: true }).autoMerge, true)
   assert.throws(() => parseConfig({ autoMerge: 'yes' }), /autoMerge/)
 })
+
+test('hook phases validate commands and default to empty lists', () => {
+  assert.deepEqual(parseConfig({}).hooks, { beforeBump: [], afterBump: [], beforeChecks: [], afterChecks: [] })
+  assert.deepEqual(parseConfig({ hooks: { afterBump: ['node scripts/sync.mjs'] } }).hooks.afterBump, ['node scripts/sync.mjs'])
+  assert.throws(() => parseConfig({ hooks: { afterBump: [''] } }), /hooks.afterBump/)
+  assert.throws(() => parseConfig({ hooks: { afterCheck: [] } }), /afterCheck/)
+})

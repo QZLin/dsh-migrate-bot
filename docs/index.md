@@ -11,6 +11,7 @@ The entry point to the documentation: [README.md](../README.md) is where a consu
 | Running the Action locally, and what a run without GitHub still writes | `README.md` | [Run it locally](../README.md#run-it-locally) |
 | Installing the Action: the workflow, the permissions, the configuration file | `docs/operations/install.md` | [The workflow](operations/install.md#the-workflow) |
 | What the proposal is, and what a maintainer does with a draft | `docs/operations/install.md` | [The proposal](operations/install.md#the-proposal) |
+| Running repository scripts before the bump or around verification | `docs/design/workflow.md` | [What a consumer sees](design/workflow.md#5-what-a-consumer-sees) |
 | Delegating automatic merging to the Action | `docs/operations/install.md` | [The proposal](operations/install.md#the-proposal) |
 | What the state branch stores, and what a run without GitHub still writes | `docs/operations/install.md` | [The state branch](operations/install.md#the-state-branch) |
 | A copy of the reusable workflow, for a variable of your own | `docs/operations/install.md` | [A copy of the reusable workflow](operations/install.md#a-copy-of-the-reusable-workflow) |

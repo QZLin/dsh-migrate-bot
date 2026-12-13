@@ -1,4 +1,5 @@
 import { CheckRunner, type CheckDeps } from './checks.ts'
+import { runHooks } from './hooks.ts'
 import { inline } from '../render/text.ts'
 import type { CheckName, CheckResult, Release } from '../workflow/model.ts'
 
@@ -24,17 +25,23 @@ export async function checkTree(tree: string, release: Release, deps: Omit<Check
   const { boot, web } = deps.config.checks
   const order: CheckName[] = ['mechanical', ...(boot.enabled ? ['boot' as const] : []), ...(web.enabled ? ['web' as const] : [])]
   const results: CheckResult[] = []
-  for (const check of order) {
-    const result = await runner.run({ activity: 'check', check, release: 'target' }, release)
-    results.push(result)
-    if (result.outcome === 'fail') {
-      return { ok: false, results, refusedBy: check, release, detail: inline(`the ${check} check failed: ${result.fingerprint}`, 300) }
+  const hookDeps = { ...deps, workdir: tree, release }
+  try {
+    runHooks('beforeChecks', hookDeps)
+    for (const check of order) {
+      const result = await runner.run({ activity: 'check', check, release: 'target' }, release)
+      results.push(result)
+      if (result.outcome === 'fail') break
     }
+    const failed = results.find(result => result.outcome === 'fail')
+    const skipped = results.every(result => result.outcome === 'skipped')
+    runHooks('afterChecks', { ...hookDeps, checkStatus: failed !== undefined ? 'fail' : skipped ? 'skipped' : 'pass' })
+    if (failed !== undefined) return { ok: false, results, refusedBy: failed.check, release, detail: inline(`the ${failed.check} check failed: ${failed.fingerprint}`, 300) }
+    if (skipped) return { ok: false, results, release, detail: 'every check was skipped, so nothing verified this tree' }
+    return { ok: true, results, release, detail: results.map(result => `${result.check}: ${result.outcome}`).join(', ') }
+  } catch (error) {
+    return { ok: false, results, release, detail: error instanceof Error ? error.message : String(error) }
   }
-  if (results.every(result => result.outcome === 'skipped')) {
-    return { ok: false, results, release, detail: 'every check was skipped, so nothing verified this tree' }
-  }
-  return { ok: true, results, release, detail: results.map(result => `${result.check}: ${result.outcome}`).join(', ') }
 }
 
 /** One line per check, for a reply. */

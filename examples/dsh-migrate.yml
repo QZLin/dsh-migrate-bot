@@ -11,6 +11,14 @@ bump:
   # Raise each plugin's own `version` by a patch during the dependency update.
   ownVersion: true
 
+# Repository-root preparation before verification, and reporting afterward.
+# hooks:
+#   afterBump:
+#     - node scripts/sync-metadata.mjs
+#     - pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+#   afterChecks:
+#     - node scripts/report-checks.mjs
+
 # Replaces (does not extend) the built-in mechanical checks.
 # tests:
 #   commands:

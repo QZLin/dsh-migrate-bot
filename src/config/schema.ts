@@ -28,6 +28,12 @@ export const configSchema = z.strictObject({
   }).prefault({}),
   autoMerge: z.boolean().default(false)
     .describe('Merge a passing, non-draft proposal at its recorded head commit; repository rules still apply.'),
+  hooks: z.strictObject({
+    beforeBump: z.array(z.string().min(1)).default([]).describe('Repository-root commands before changing versions; bump only.'),
+    afterBump: z.array(z.string().min(1)).default([]).describe('Repository-root commands after changing versions and before checks; bump only.'),
+    beforeChecks: z.array(z.string().min(1)).default([]).describe('Repository-root commands before the check pass; bump and check.'),
+    afterChecks: z.array(z.string().min(1)).default([]).describe('Repository-root reporting commands after the check pass, including a failed check; changing proposal files is rejected.'),
+  }).prefault({}),
   tests: z.strictObject({
     commands: z.array(z.string().min(1)).min(1).describe('Shell commands that replace the built-in mechanical checks; they run in each plugin\'s directory.'),
   }).optional(),

@@ -269,3 +269,81 @@ for (const blockedInitially of [false, true]) {
     }
   })
 }
+
+for (const command of ['bump', 'check']) {
+  test(`${command} runs repository hooks around verification`, async () => {
+    const github = new FakeGitHub('acme/plugin')
+    const server = await serve(github.fetch)
+    const { repo, bin, output } = prepare('node verify.cjs', {
+      '.gitignore': 'node_modules/\nhook-report.json\n',
+      'prepare.cjs': "const fs = require('node:fs'); fs.writeFileSync('metadata.json', JSON.stringify({ version: JSON.parse(fs.readFileSync('package.json')).version }))",
+      'verify.cjs': "const fs = require('node:fs'); require('node:assert/strict').equal(JSON.parse(fs.readFileSync('metadata.json')).version, JSON.parse(fs.readFileSync('package.json')).version)",
+      'report.cjs': "require('node:fs').writeFileSync('hook-report.json', JSON.stringify({ phase: process.env.DSH_MIGRATE_HOOK, status: process.env.DSH_MIGRATE_CHECK_STATUS }))",
+    })
+    const config = join(repo.work, '.github', 'dsh-migrate.yml')
+    writeFileSync(config, `${readFileSync(config, 'utf8')}hooks:\n  ${command === 'bump' ? 'afterBump' : 'beforeChecks'}:\n    - node prepare.cjs\n  afterChecks:\n    - node report.cjs\n`)
+    repo.git(['add', '.github/dsh-migrate.yml'])
+    repo.git(['commit', '--quiet', '-m', 'configure hooks'])
+    repo.git(['push', '--quiet', 'origin', 'HEAD:main'])
+    try {
+      const result = await run([command, '--workdir', repo.work, '--target', '0.2.0'], environment(repo, bin, output, server.url))
+      assert.equal(result.status, 0, result.output)
+      assert.deepEqual(JSON.parse(readFileSync(join(repo.work, 'hook-report.json'), 'utf8')), { phase: 'afterChecks', status: 'pass' })
+      const metadata = JSON.parse(readFileSync(join(repo.work, 'metadata.json'), 'utf8'))
+      assert.equal(metadata.version, command === 'bump' ? '1.0.1' : '1.0.0')
+      if (command === 'bump') {
+        assert.equal([...github.pulls.values()][0]?.draft, false)
+        assert.match(repo.git(['show', 'dsh-migrate/proposal:metadata.json'], repo.remote), /1.0.1/)
+      }
+    } finally {
+      await server.close()
+      repo.cleanup()
+    }
+  })
+}
+
+test('afterChecks reports a failed check before the draft is published', async () => {
+  const github = new FakeGitHub('acme/plugin')
+  const server = await serve(github.fetch)
+  const { repo, bin, output } = prepare('false', {
+    '.gitignore': 'node_modules/\nhook-report.json\n',
+    'report.cjs': "require('node:fs').writeFileSync('hook-report.json', process.env.DSH_MIGRATE_CHECK_STATUS)",
+  })
+  const config = join(repo.work, '.github', 'dsh-migrate.yml')
+  writeFileSync(config, `${readFileSync(config, 'utf8')}hooks:\n  afterChecks:\n    - node report.cjs\n`)
+  repo.git(['add', '.github/dsh-migrate.yml'])
+  repo.git(['commit', '--quiet', '-m', 'configure reporting hook'])
+  repo.git(['push', '--quiet', 'origin', 'HEAD:main'])
+  try {
+    const result = await run(['bump', '--workdir', repo.work, '--target', '0.2.0'], environment(repo, bin, output, server.url))
+    assert.equal(result.status, 0, result.output)
+    assert.equal(readFileSync(join(repo.work, 'hook-report.json'), 'utf8'), 'fail')
+    assert.equal([...github.pulls.values()][0]?.draft, true)
+  } finally {
+    await server.close()
+    repo.cleanup()
+  }
+})
+
+for (const command of ['bump', 'check']) {
+  test(`${command} refuses changes made by afterChecks`, async () => {
+    const github = new FakeGitHub('acme/plugin')
+    const server = await serve(github.fetch)
+    const { repo, bin, output } = prepare('true', { 'mutate.cjs': "require('node:fs').writeFileSync('index.js', 'unverified change')" })
+    const config = join(repo.work, '.github', 'dsh-migrate.yml')
+    writeFileSync(config, `${readFileSync(config, 'utf8')}autoMerge: true\nhooks:\n  afterChecks:\n    - node mutate.cjs\n`)
+    repo.git(['add', '.github/dsh-migrate.yml'])
+    repo.git(['commit', '--quiet', '-m', 'configure invalid reporting hook'])
+    repo.git(['push', '--quiet', 'origin', 'HEAD:main'])
+    try {
+      const result = await run([command, '--workdir', repo.work, '--target', '0.2.0'], environment(repo, bin, output, server.url))
+      assert.equal(result.status, 1, result.output)
+      assert.match(result.output, /changed proposal files after verification/)
+      assert.equal(github.pulls.size, 0)
+      assert.equal(github.requests.some(request => request.method === 'PUT'), false)
+    } finally {
+      await server.close()
+      repo.cleanup()
+    }
+  })
+}
