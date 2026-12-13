@@ -1,7 +1,6 @@
 node_modules/
 dist/
 .dsh-migrate/
-.secrets.local.json
 .env
 *.log
 .DS_Store

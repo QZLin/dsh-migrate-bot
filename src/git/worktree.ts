@@ -6,14 +6,14 @@ import { git, gitOut } from './run.ts'
 /**
  * The plugin working tree the migration edits.
  *
- * Four paths live in it without ever being part of a migration: this Action's
- * own run directory, a local secrets file, the harness Agent Notes tree, which
+ * Three paths live in it without ever being part of a migration: this Action's
+ * own run directory, the harness Agent Notes tree, which
  * the prompts forbid the agent to write and which is ignored here so that rule
  * does not depend on the model obeying it, and `node_modules/`, which the checks
  * install. In `.git/info/exclude` a directory pattern matches at any depth;
  * files already tracked stay tracked.
  */
-export const IGNORED_PATHS = ['.dsh-migrate/', '.secrets.local.json', '.agents/notes/', 'node_modules/'] as const
+export const IGNORED_PATHS = ['.dsh-migrate/', '.agents/notes/', 'node_modules/'] as const
 
 /** Whether a repository-relative path is one of the ignored paths. */
 export function isIgnoredPath(path: string): boolean {

@@ -6,10 +6,9 @@ import { join } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { changedPaths, excludeIgnoredPaths, isIgnoredPath, isTreeChanged, restoreTree, snapshotTree, stageChanges } from '../../src/git/worktree.ts'
 
-test('report and secrets paths are ignored paths', () => {
+test('report paths are ignored paths', () => {
   assert.equal(isIgnoredPath('.dsh-migrate/'), true)
   assert.equal(isIgnoredPath('.dsh-migrate/runs/x/A.md'), true)
-  assert.equal(isIgnoredPath('.secrets.local.json'), true)
   assert.equal(isIgnoredPath('src/index.ts'), false)
 })
 
@@ -64,7 +63,7 @@ test('stageChanges ignores .dsh-migrate after info/exclude (the Action add failu
     writeFileSync(join(dir, 'plugin.js'), 'export {}\n')
     const excluded = spawnSync(
       'git',
-      ['-c', 'safe.directory=*', 'add', '-A', '--', '.', ':!.dsh-migrate', ':!.secrets.local.json'],
+      ['-c', 'safe.directory=*', 'add', '-A', '--', '.', ':!.dsh-migrate'],
       { cwd: dir, encoding: 'utf8' },
     )
     assert.notEqual(excluded.status, 0)

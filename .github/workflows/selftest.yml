@@ -23,7 +23,7 @@ jobs:
         with:
           command: check
           workdir: fixtures/plugins/typecheck-ok
-          config: ../../../.github/dsh-migrate.selftest.yml
+          config_file: ../../../.github/dsh-migrate.selftest.yml
       - name: The Action reports its outputs
         run: |
           set -euo pipefail

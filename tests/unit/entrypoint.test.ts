@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { parse } from 'yaml'
+import { loadConfigFile } from '../../src/config/load.ts'
 import { appRootFrom } from '../../src/paths.ts'
 
 const root = appRootFrom(import.meta.url)
@@ -88,4 +89,19 @@ test('the reusable workflow forwards both configuration sources to the Action', 
   const action = workflow.jobs.bump.steps.find(step => step.id === 'action')
   assert.equal(action?.with?.config_file, '${{ inputs.config_file }}')
   assert.equal(action?.with?.config, '${{ inputs.config }}')
+})
+
+test('the selftest passes its configuration file through the Action inputs', { skip: withoutArrays }, () => {
+  const workflow = parse(readFileSync(resolve(root, '.github/workflows/selftest.yml'), 'utf8')) as {
+    jobs: { composite: { steps: Array<{ uses?: string; with?: Record<string, string> }> } }
+  }
+  const inputs = workflow.jobs.composite.steps.find(step => step.uses === './')?.with
+  assert.ok(inputs)
+  assert.equal(inputs.config, undefined)
+  assert.ok(inputs.config_file)
+  const config = loadConfigFile(resolve(root, inputs.workdir!, inputs.config_file))
+  assert.equal(config.checks.boot.enabled, false)
+  assert.equal(config.checks.web.enabled, false)
+  const environment = Object.fromEntries(Object.entries(inputs).map(([name, value]) => [`INPUT_${name.toUpperCase()}`, value]))
+  assert.ok(argv(environment).includes(`--config-file=${inputs.config_file}`))
 })

@@ -3,7 +3,7 @@ import { writeSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { loadConfigFile, loadConfigYaml, parseConfig } from './config/load.ts'
-import { loadSecrets, secretValues } from './secrets.ts'
+import { secretValues } from './secrets.ts'
 import { createActivities } from './activities/index.ts'
 import { checkTree } from './activities/check-tree.ts'
 import { maintainerCommits, pullRequestState } from './activities/proposal.ts'
@@ -87,11 +87,11 @@ function loadRuntime(options: Options, env: NodeJS.ProcessEnv): Runtime {
     }
   }
   if (options.target !== undefined) config = { ...config, target: options.target }
-  const loaded = loadSecrets([workdir, env.DSH_MIGRATE_APP_ROOT ?? workdir], { env })
+  const githubToken = env.GITHUB_TOKEN
   const repository = env.GITHUB_REPOSITORY === undefined || env.GITHUB_REPOSITORY === '' ? undefined : repositoryOf(env.GITHUB_REPOSITORY)
-  const github = repository === undefined || loaded.githubToken === undefined || options['skip-github'] === true
+  const github = repository === undefined || githubToken === undefined || githubToken === '' || options['skip-github'] === true
     ? undefined
-    : { client: new GitHubClient(loaded.githubToken, env), repository, defaultBranch: defaultBranch(workdir) }
+    : { client: new GitHubClient(githubToken, env), repository, defaultBranch: defaultBranch(workdir) }
   const runId = env.GITHUB_RUN_ID === undefined ? `local-${new Date().toISOString().replace(/[:.]/g, '-')}` : `${env.GITHUB_RUN_ID}-${env.GITHUB_RUN_ATTEMPT ?? '1'}`
   const runUrl = env.GITHUB_RUN_ID === undefined || repository === undefined
     ? undefined

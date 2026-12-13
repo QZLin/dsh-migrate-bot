@@ -9,7 +9,7 @@ description: Setting the Action up in a plugin repository: the workflow, the per
 
 1. Use the direct Action workflow in [README](../../README.md#install), or copy [examples/workflow.yml](../../examples/workflow.yml) to `.github/workflows/dsh-migrate.yml`, set the cron, and pin the release as [releasing](release.md#what-a-consumer-pins) describes. The file chooses the triggers and calls the reusable workflow [`.github/workflows/migrate.yml`](../../.github/workflows/migrate.yml) of this repository with `secrets: inherit`.
 
-   No secret is needed: a migration consults no model, and the workflow's own token is enough. The reusable workflow maps `GITHUB_TOKEN` and nothing else.
+   No secret is needed: a migration consults no model, and the workflow's own token is enough. The reusable workflow maps `GITHUB_TOKEN` and nothing else. The CLI reads its GitHub token only from the `GITHUB_TOKEN` environment variable; local runs that publish proposals must set it.
 2. Choose a configuration source: set `config` to inline YAML in the workflow, or optionally copy [examples/dsh-migrate.yml](../../examples/dsh-migrate.yml) to `.github/dsh-migrate.yml`. Use `config_file` when a file is at another path. Every key is optional and listed in the [configuration reference](../reference/configuration.md); an unknown or renamed key fails the run with a message that names the replacement.
 3. In Settings → Actions → General → Workflow permissions, enable **Allow GitHub Actions to create and approve pull requests**. Without it the workflow token pushes the proposal branch and then gets HTTP 403 when it opens the pull request.
 
