@@ -1,4 +1,4 @@
-# dsh-migrate-bot
+# DSH Plugin Bump Bot
 
 A GitHub Action that raises a [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) plugin to each new `dsh-v*` release and runs the plugin's own checks. It is a composite Action, consults no model, and repairs nothing: it bumps the versions, runs the checks, and proposes what it tried — as a pull request when the checks pass, and as a draft pull request that says what failed when they do not.
 

@@ -4,6 +4,31 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/).
 Entries are generated from the commit history by [Commitizen](https://commitizen-tools.github.io/commitizen/); do not edit them by hand.
 
+## v3.2.0 (2026-12-13)
+
+### BREAKING CHANGE
+
+- The config input and --config option now contain inline YAML. File paths move to config_file and --config-file. The unreleased config_yaml input and --config-yaml option are removed.
+
+### Feat
+
+- **config**: name inline configuration config and file paths config_file
+- **config**: accept inline workflow YAML or a configuration file
+- **hooks**: prepare repository files before verification
+- **migration**: optionally merge verified proposals
+
+### Fix
+
+- use environment credentials and correct selftest config input
+- **proposal**: publish pull requests when repository issues are disabled
+- **action**: read pnpm configuration from the action manifest
+
+## v3.1.1 (2026-12-03)
+
+### Fix
+
+- **ci**: run the Dependabot merge workflow on pull_request
+
 ## v3.1.0 (2026-11-18)
 
 ### Feat

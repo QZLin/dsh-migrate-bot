@@ -1,6 +1,6 @@
 name: DSH Plugin Bump Bot
 description: Raise a DeepSeek Harness plugin to a new dsh-v* release, run its checks, and propose the result. No model is consulted.
-author: royenheart
+author: QZLin
 branding:
   icon: refresh-cw
   color: blue

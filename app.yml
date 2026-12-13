@@ -1,6 +1,6 @@
 # Forward-looking GitHub App manifest. This release ships as a public
-# containerized Action; a hosted App identity is not required for install.
-name: dsh-migrate
+# composite Action; a hosted App identity is not required for install.
+name: DSH Plugin Bump Bot
 url: https://github.com/QZLin/dsh-migrate-bot
 default_permissions:
   contents: write

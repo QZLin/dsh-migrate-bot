@@ -71,7 +71,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: action
-        uses: QZLin/dsh-migrate-bot@v3.1.0
+        uses: QZLin/dsh-migrate-bot@v3.2.0
         with:
           command: bump
           config_file: ${{ inputs.config_file }}
