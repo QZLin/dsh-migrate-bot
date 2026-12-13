@@ -1,7 +1,6 @@
 [tool.commitizen]
 name = "cz_customize"
-version_provider = "commitizen"
-version = "3.1.0"
+version_provider = "npm"
 tag_format = "v$version"
 version_scheme = "semver2"
 # Repo-owned so a full `cz changelog` regeneration reproduces the header too.
@@ -9,8 +8,6 @@ template = "CHANGELOG.j2"
 update_changelog_on_bump = true
 major_version_zero = false
 version_files = [
-    "VERSION",
-    "package.json:version",
     ".github/workflows/migrate.yml:QZLin/dsh-migrate-bot@",
 ]
 

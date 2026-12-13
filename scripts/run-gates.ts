@@ -74,7 +74,7 @@ export function runGates(): GateResult[] {
     listed('md-wrap', 'every Markdown paragraph is one line', verifyMarkdownWrap().map(v => `${v.file}:${String(v.line)} continues a paragraph`)),
     listed('workflows', 'all workflow YAML and steps are valid', verifyWorkflows().map(v => `${v.file}: ${v.detail}`)),
     listed('action', 'the Action manifest is a valid composite Action', verifyAction().map(v => `${v.file}: ${v.detail}`)),
-    listed('release', 'every file states the version in VERSION', verifyRelease(readReleaseFiles())),
+    listed('release', 'every file states the version in package.json', verifyRelease(readReleaseFiles())),
     listed('pure-core', 'src/workflow and src/domain import nothing with side effects', verifyPureCore().map(v => `${v.file} ${v.detail}`)),
     (() => {
       const stale = staleReferences()

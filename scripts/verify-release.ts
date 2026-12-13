@@ -1,7 +1,7 @@
 /**
  * Gate: every file that states the release version states the same one.
  *
- * Commitizen bumps `VERSION`, `package.json` and `.cz.toml` together and writes
+ * Commitizen reads and bumps `package.json` and writes
  * the changelog section; the reusable workflow runs the Action of that version.
  * The composite Action carries no version of its own because a consumer pins the
  * tag, so no manifest outside `package.json` states one. The pnpm lockfile
@@ -17,10 +17,8 @@ import { readText, REPO_ROOT } from './repo.ts'
 export const ACTION_REPOSITORY = 'QZLin/dsh-migrate-bot'
 
 export interface ReleaseFiles {
-  version: string
   packageJson: string
   pnpmLock: string
-  czToml: string
   actionYml: string
   migrateYml: string
   changelog: string
@@ -28,7 +26,7 @@ export interface ReleaseFiles {
 
 export function readReleaseFiles(): ReleaseFiles {
   const read = (name: string): string => readText(join(REPO_ROOT, name))
-  return { version: read('VERSION'), packageJson: read('package.json'), pnpmLock: read('pnpm-lock.yaml'), czToml: read('.cz.toml'), actionYml: read('action.yml'), migrateYml: read('.github/workflows/migrate.yml'), changelog: read('CHANGELOG.md') }
+  return { packageJson: read('package.json'), pnpmLock: read('pnpm-lock.yaml'), actionYml: read('action.yml'), migrateYml: read('.github/workflows/migrate.yml'), changelog: read('CHANGELOG.md') }
 }
 
 /** The Action version each job of the reusable workflow runs; one unnamed entry when no job names it, which never matches. */
@@ -60,15 +58,13 @@ const lockSchema = z.object({
 
 /** Version statements and root dependency specifiers that differ from their source. */
 export function verifyRelease(files: ReleaseFiles): string[] {
-  const version = files.version.trim()
   const manifest = manifestSchema.parse(JSON.parse(files.packageJson))
+  const version = manifest.version
   const stated: Array<[string, string | undefined]> = [
-    ['package.json', manifest.version],
-    ['.cz.toml', files.czToml.split('\n').find(line => line.startsWith('version = '))?.split('"')[1]],
     ...migrateUses(files.migrateYml),
     ['CHANGELOG.md newest release', files.changelog.split('\n').find(line => line.startsWith('## v'))?.slice(4).split(' ')[0]],
   ]
-  const problems = stated.flatMap(([where, value]) => value === version ? [] : [`${where} says ${value ?? 'nothing'}, VERSION says ${version}`])
+  const problems = stated.flatMap(([where, value]) => value === version ? [] : [`${where} says ${value ?? 'nothing'}, package.json says ${version}`])
   if (manifest.packageManager === undefined || !/^pnpm@\d+\.\d+\.\d+$/.test(manifest.packageManager)) {
     problems.push('package.json packageManager must pin an exact pnpm version')
   }

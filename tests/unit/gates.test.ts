@@ -50,17 +50,17 @@ test('verify-md-wrap rejects a hard-wrapped paragraph and accepts lists, tables 
   assert.deepEqual(wrappedLines('d.md', source), [{ file: 'd.md', line: 9 }])
 })
 
-test('verify-release requires every version statement to agree with VERSION', () => {
+test('verify-release requires every version statement to agree with package.json', () => {
   const files = readReleaseFiles()
   assert.deepEqual(verifyRelease(files), [])
-  const version = files.version.trim()
+  const version = JSON.parse(files.packageJson).version as string
   const other = version === '0.0.1' ? '9.9.9' : '0.0.1'
-  const drifted = verifyRelease({ ...files, packageJson: JSON.stringify({ ...JSON.parse(files.packageJson), version: other }) })
-  assert.deepEqual(drifted, [`package.json says ${other}, VERSION says ${version}`])
+  const drifted = verifyRelease({ ...files, changelog: files.changelog.replace(`## v${version}`, `## v${other}`) })
+  assert.deepEqual(drifted, [`CHANGELOG.md newest release says ${other}, package.json says ${version}`])
   const workflow = verifyRelease({ ...files, migrateYml: files.migrateYml.replace(`uses: ${ACTION_REPOSITORY}@v${version}`, `uses: ${ACTION_REPOSITORY}@v1`) })
-  assert.deepEqual(workflow, [`migrate.yml uses #1 says 1, VERSION says ${version}`])
+  assert.deepEqual(workflow, [`migrate.yml uses #1 says 1, package.json says ${version}`])
   const missing = verifyRelease({ ...files, migrateYml: files.migrateYml.replace(`uses: ${ACTION_REPOSITORY}@v${version}`, '') })
-  assert.deepEqual(missing, [`migrate.yml says nothing, VERSION says ${version}`])
+  assert.deepEqual(missing, [`migrate.yml says nothing, package.json says ${version}`])
 })
 
 test('verify-action requires a composite Action whose outputs name real step ids', () => {
@@ -77,9 +77,9 @@ test('verify-action requires a composite Action whose outputs name real step ids
 test('verify-release rejects upstream references and states the Action repository once', () => {
   assert.equal(ACTION_REPOSITORY, 'QZLin/dsh-migrate-bot')
   const files = readReleaseFiles()
-  const version = files.version.trim()
+  const version = JSON.parse(files.packageJson).version as string
   const upstream = files.migrateYml.replace(`uses: ${ACTION_REPOSITORY}@`, 'uses: royenheart/dsh-migrate-bot@')
-  assert.deepEqual(verifyRelease({ ...files, migrateYml: upstream }), [`migrate.yml says nothing, VERSION says ${version}`])
+  assert.deepEqual(verifyRelease({ ...files, migrateYml: upstream }), [`migrate.yml says nothing, package.json says ${version}`])
 })
 
 test('verify-release rejects an unpinned package manager and a stale pnpm importer', () => {
