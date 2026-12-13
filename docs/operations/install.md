@@ -10,16 +10,16 @@ description: Setting the Action up in a plugin repository: the workflow, the per
 1. Use the direct Action workflow in [README](../../README.md#install), or copy [examples/workflow.yml](../../examples/workflow.yml) to `.github/workflows/dsh-migrate.yml`, set the cron, and pin the release as [releasing](release.md#what-a-consumer-pins) describes. The file chooses the triggers and calls the reusable workflow [`.github/workflows/migrate.yml`](../../.github/workflows/migrate.yml) of this repository with `secrets: inherit`.
 
    No secret is needed: a migration consults no model, and the workflow's own token is enough. The reusable workflow maps `GITHUB_TOKEN` and nothing else.
-2. Choose a configuration source: set `config_yaml` to inline YAML in the workflow, or optionally copy [examples/dsh-migrate.yml](../../examples/dsh-migrate.yml) to `.github/dsh-migrate.yml`. Use `config` when a file is at another path. Every key is optional and listed in the [configuration reference](../reference/configuration.md); an unknown or renamed key fails the run with a message that names the replacement.
+2. Choose a configuration source: set `config` to inline YAML in the workflow, or optionally copy [examples/dsh-migrate.yml](../../examples/dsh-migrate.yml) to `.github/dsh-migrate.yml`. Use `config_file` when a file is at another path. Every key is optional and listed in the [configuration reference](../reference/configuration.md); an unknown or renamed key fails the run with a message that names the replacement.
 3. In Settings → Actions → General → Workflow permissions, enable **Allow GitHub Actions to create and approve pull requests**. Without it the workflow token pushes the proposal branch and then gets HTTP 403 when it opens the pull request.
 
-The reusable workflow holds the concurrency group that keeps one writer of the state branch at a time, and runs one job, `bump`, on the schedule and on manual dispatch. The caller grants `contents: write` (the proposal branch and the state branch), `issues: write` and `pull-requests: write`. The reusable workflow takes `target` and `force` for a manual run, and `config` or `config_yaml` for the configuration source — and returns the Action's `status`, `target_tag`, `verified_tag` and `pull_request_url` as its outputs.
+The reusable workflow holds the concurrency group that keeps one writer of the state branch at a time, and runs one job, `bump`, on the schedule and on manual dispatch. The caller grants `contents: write` (the proposal branch and the state branch), `issues: write` and `pull-requests: write`. The reusable workflow takes `target` and `force` for a manual run, and `config_file` or `config` for the configuration source — and returns the Action's `status`, `target_tag`, `verified_tag` and `pull_request_url` as its outputs.
 
-Both invocation styles accept `config_yaml`:
+Both invocation styles accept `config`:
 
 ```yaml
 with:
-  config_yaml: |
+  config: |
     autoMerge: true
     hooks:
       afterBump:
@@ -27,7 +27,7 @@ with:
         - pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
 ```
 
-`config` and nonempty `config_yaml` are mutually exclusive. Inline YAML uses the same schema and defaults as a file, and does not load or merge `.github/dsh-migrate.yml`. When both inputs are omitted or empty, the Action reads that default file if present and otherwise uses defaults. The separate `target` input overrides the configured target. Locally, `--config-yaml` supplies inline YAML and is mutually exclusive with `--config`.
+`config_file` and nonempty `config` are mutually exclusive. Inline YAML uses the same schema and defaults as a file, and does not load or merge `.github/dsh-migrate.yml`. When both inputs are omitted or empty, the Action reads that default file if present and otherwise uses defaults. The separate `target` input overrides the configured target. Locally, `--config` supplies inline YAML and is mutually exclusive with `--config-file`.
 
 The Action is a composite Action: on each run it installs Node and the pnpm version pinned by the Action's own `packageManager`, builds itself from the sources of the tag the workflow pins, and executes. The pnpm setup reads the Action's manifest, so a consumer may pin a different pnpm version. No container runtime and no published image are involved, so a self-hosted runner needs only Node, git, bash and network access to the npm registry.
 

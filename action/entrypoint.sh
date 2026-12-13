@@ -26,8 +26,8 @@ args=("${INPUT_COMMAND:-bump}" --workdir "$workdir")
 # `--name=value`: a value that starts with `-` stays a value.
 option() { if [[ -n "${2:-}" ]]; then args+=("$1=$2"); fi; }
 flag() { if [[ "${2:-false}" == [Tt]rue ]]; then args+=("$1"); fi; }
+option --config-file "${INPUT_CONFIG_FILE:-}"
 option --config "${INPUT_CONFIG:-}"
-option --config-yaml "${INPUT_CONFIG_YAML:-}"
 option --target "${INPUT_TARGET:-}"
 flag --force "${INPUT_FORCE:-}"
 flag --skip-github "${INPUT_SKIP_GITHUB:-}"

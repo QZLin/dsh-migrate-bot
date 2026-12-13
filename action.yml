@@ -13,12 +13,12 @@ inputs:
     description: The plugin checkout, relative to the workspace
     required: false
     default: '.'
-  config:
-    description: Configuration file relative to the plugin checkout; empty discovers .github/dsh-migrate.yml when present; mutually exclusive with config_yaml
+  config_file:
+    description: Configuration file relative to the plugin checkout; empty discovers .github/dsh-migrate.yml when present; mutually exclusive with config
     required: false
     default: ''
-  config_yaml:
-    description: Inline YAML configuration; mutually exclusive with config; otherwise the same schema and defaults as a configuration file
+  config:
+    description: Inline YAML configuration; mutually exclusive with config_file; otherwise the same schema and defaults as a configuration file
     required: false
     default: ''
   target:
@@ -80,8 +80,8 @@ runs:
       env:
         INPUT_COMMAND: ${{ inputs.command }}
         INPUT_WORKDIR: ${{ inputs.workdir }}
+        INPUT_CONFIG_FILE: ${{ inputs.config_file }}
         INPUT_CONFIG: ${{ inputs.config }}
-        INPUT_CONFIG_YAML: ${{ inputs.config_yaml }}
         INPUT_TARGET: ${{ inputs.target }}
         INPUT_FORCE: ${{ inputs.force }}
         INPUT_SKIP_GITHUB: ${{ inputs.skip_github }}

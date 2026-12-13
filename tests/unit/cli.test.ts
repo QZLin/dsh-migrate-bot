@@ -62,11 +62,11 @@ test('print-config shows the validated configuration, and a model-driven one is 
 test('the default Action config path is optional, but a missing custom config is refused', () => {
   const repo = checkout()
   try {
-    const defaults = cli(['print-config', '--config', '.github/dsh-migrate.yml'], repo.work)
+    const defaults = cli(['print-config', '--config-file', '.github/dsh-migrate.yml'], repo.work)
     assert.equal(defaults.status, 0, defaults.stderr)
     assert.equal(JSON.parse(defaults.stdout).target, 'latest')
     assert.equal(JSON.parse(defaults.stdout).bump.ownVersion, true)
-    const custom = cli(['print-config', '--config', 'missing.yml'], repo.work)
+    const custom = cli(['print-config', '--config-file', 'missing.yml'], repo.work)
     assert.equal(custom.status, 1)
     assert.match(custom.stderr, /ENOENT/)
   } finally {
@@ -117,14 +117,14 @@ test('inline YAML selects the configuration without merging the discovered file'
   const repo = plugin()
   try {
     const source = 'autoMerge: true\nbump:\n  ownVersion: false\nhooks:\n  afterBump:\n    - node scripts/sync.mjs\n'
-    const shown = cli(['print-config', '--config-yaml', source], repo.work)
+    const shown = cli(['print-config', '--config', source], repo.work)
     assert.equal(shown.status, 0, shown.stderr)
     const config = JSON.parse(shown.stdout)
     assert.equal(config.autoMerge, true)
     assert.equal(config.bump.ownVersion, false)
     assert.deepEqual(config.hooks.afterBump, ['node scripts/sync.mjs'])
     assert.equal(config.checks.boot.enabled, true)
-    const overridden = cli(['print-config', '--config-yaml', source, '--target', '0.3.0'], repo.work)
+    const overridden = cli(['print-config', '--config', source, '--target', '0.3.0'], repo.work)
     assert.equal(JSON.parse(overridden.stdout).target, '0.3.0')
   } finally {
     repo.cleanup()
@@ -134,14 +134,14 @@ test('inline YAML selects the configuration without merging the discovered file'
 test('inline configuration rejects duplicate sources, malformed YAML and unknown keys', () => {
   const repo = plugin()
   try {
-    const both = cli(['print-config', '--config', 'missing.yml', '--config-yaml', 'autoMerge: true'], repo.work)
+    const both = cli(['print-config', '--config-file', 'missing.yml', '--config', 'autoMerge: true'], repo.work)
     assert.equal(both.status, 1)
     assert.match(both.stderr, /mutually exclusive/)
     for (const source of ['autoMerge: [', 'autoMerqe: true', 'autoMerge: true\nautoMerge: false']) {
-      const bad = cli(['print-config', '--config-yaml', source], repo.work)
+      const bad = cli(['print-config', '--config', source], repo.work)
       assert.equal(bad.status, 1, bad.stdout)
     }
-    const empty = cli(['print-config', '--config-yaml', ''], repo.work)
+    const empty = cli(['print-config', '--config', ''], repo.work)
     assert.equal(empty.status, 0, empty.stderr)
     assert.equal(JSON.parse(empty.stdout).checks.boot.enabled, true)
   } finally {

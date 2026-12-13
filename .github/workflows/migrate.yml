@@ -25,13 +25,13 @@ on:
         type: boolean
         required: false
         default: false
-      config:
-        description: Configuration file relative to the repository root; empty discovers .github/dsh-migrate.yml; mutually exclusive with config_yaml
+      config_file:
+        description: Configuration file relative to the repository root; empty discovers .github/dsh-migrate.yml; mutually exclusive with config
         type: string
         required: false
         default: ''
-      config_yaml:
-        description: Inline YAML configuration; mutually exclusive with config
+      config:
+        description: Inline YAML configuration; mutually exclusive with config_file
         type: string
         required: false
         default: ''
@@ -74,7 +74,7 @@ jobs:
         uses: QZLin/dsh-migrate-bot@v3.1.0
         with:
           command: bump
+          config_file: ${{ inputs.config_file }}
           config: ${{ inputs.config }}
-          config_yaml: ${{ inputs.config_yaml }}
           target: ${{ inputs.target }}
           force: ${{ inputs.force }}

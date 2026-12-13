@@ -37,8 +37,8 @@ function argv(inputs: Record<string, string>, args: string[] = []): string[] {
 }
 
 test('the inputs of a run become its arguments, and an empty input none', { skip: withoutArrays }, () => {
-  assert.deepEqual(argv({ INPUT_WORKDIR: '.', INPUT_CONFIG: 'cfg.yml', INPUT_TARGET: '', INPUT_FORCE: 'true', INPUT_SKIP_GITHUB: 'false' }), [
-    'bump', '--workdir', '<workspace>/.', '--config=cfg.yml', '--force',
+  assert.deepEqual(argv({ INPUT_WORKDIR: '.', INPUT_CONFIG_FILE: 'cfg.yml', INPUT_TARGET: '', INPUT_FORCE: 'true', INPUT_SKIP_GITHUB: 'false' }), [
+    'bump', '--workdir', '<workspace>/.', '--config-file=cfg.yml', '--force',
   ])
 })
 
@@ -74,7 +74,7 @@ test('every input the action declares is mapped by the manifest and the entrypoi
 
 test('inline YAML is passed as one literal argument, including shell syntax and newlines', { skip: withoutArrays }, () => {
   const source = 'hooks:\n  afterBump:\n    - echo "$(touch should-not-run)"\n    - echo `literal`\n'
-  assert.deepEqual(argv({ INPUT_CONFIG_YAML: source }), ['bump', '--workdir', '<workspace>/.', `--config-yaml=${source}`])
+  assert.deepEqual(argv({ INPUT_CONFIG: source }), ['bump', '--workdir', '<workspace>/.', `--config=${source}`])
 })
 
 test('the reusable workflow forwards both configuration sources to the Action', () => {
@@ -83,9 +83,9 @@ test('the reusable workflow forwards both configuration sources to the Action', 
     jobs: { bump: { steps: Array<{ id?: string; with?: Record<string, string> }> } }
   }
   const inputs = workflow.on.workflow_call.inputs
+  assert.equal(inputs.config_file?.default, '')
   assert.equal(inputs.config?.default, '')
-  assert.equal(inputs.config_yaml?.default, '')
   const action = workflow.jobs.bump.steps.find(step => step.id === 'action')
+  assert.equal(action?.with?.config_file, '${{ inputs.config_file }}')
   assert.equal(action?.with?.config, '${{ inputs.config }}')
-  assert.equal(action?.with?.config_yaml, '${{ inputs.config_yaml }}')
 })

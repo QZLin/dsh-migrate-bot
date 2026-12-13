@@ -33,8 +33,8 @@ commands:
 
 options:
   --workdir DIR         the plugin checkout (default: the current directory)
-  --config FILE         the configuration (default: .github/dsh-migrate.yml when it exists)
-  --config-yaml YAML    inline YAML configuration, mutually exclusive with --config
+  --config-file FILE    the configuration (default: .github/dsh-migrate.yml when it exists)
+  --config YAML         inline YAML configuration, mutually exclusive with --config-file
   --target RELEASE      the dsh release to bump to, instead of the configured one
   --force               bump again to a dsh release already processed (skipped otherwise),
                         never while that release's proposal is open
@@ -43,8 +43,8 @@ options:
 
 const OPTIONS = {
   workdir: { type: 'string' },
+  'config-file': { type: 'string' },
   config: { type: 'string' },
-  'config-yaml': { type: 'string' },
   target: { type: 'string' },
   force: { type: 'boolean' },
   'skip-github': { type: 'boolean' },
@@ -73,11 +73,11 @@ interface Runtime {
 function loadRuntime(options: Options, env: NodeJS.ProcessEnv): Runtime {
   const workdir = resolve(options.workdir ?? '.')
   const defaultConfig = join(workdir, '.github', 'dsh-migrate.yml')
-  const configPath = options.config === undefined ? defaultConfig : resolve(workdir, options.config)
+  const configPath = options['config-file'] === undefined ? defaultConfig : resolve(workdir, options['config-file'])
   let config: MigrateConfig
-  if (options['config-yaml'] !== undefined && options.config !== undefined) throw new Error('--config and --config-yaml are mutually exclusive; choose one configuration source')
-  if (options['config-yaml'] !== undefined) {
-    config = loadConfigYaml(options['config-yaml'])
+  if (options.config !== undefined && options['config-file'] !== undefined) throw new Error('--config-file and --config are mutually exclusive; choose one configuration source')
+  if (options.config !== undefined) {
+    config = loadConfigYaml(options.config)
   } else {
     try {
       config = loadConfigFile(configPath)

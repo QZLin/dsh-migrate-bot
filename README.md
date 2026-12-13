@@ -44,14 +44,14 @@ jobs:
       - name: DSH Plugin Bump Bot
         uses: QZLin/dsh-migrate-bot@v3
         with:
-          config_yaml: |
+          config: |
             target: latest
             autoMerge: false
         env:
           GITHUB_TOKEN: ${{ github.token }}
 ```
 
-To use `.github/dsh-migrate.yml`, omit `config_yaml`; use `config` for another file path. The [reusable workflow](examples/workflow.yml) accepts the same two configuration inputs. Every configuration key is in the [configuration reference](docs/reference/configuration.md).
+To use `.github/dsh-migrate.yml`, omit `config`; use `config_file` for another file path. The [reusable workflow](examples/workflow.yml) accepts the same two configuration inputs. Every configuration key is in the [configuration reference](docs/reference/configuration.md).
 
 ## The state branch and the badge
 

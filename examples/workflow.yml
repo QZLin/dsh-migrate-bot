@@ -33,8 +33,8 @@ jobs:
       target: ${{ inputs.dsh_release || '' }}
       force: ${{ inputs.bump_again || false }}
       # Optional inline configuration instead of .github/dsh-migrate.yml.
-      # Do not set config and config_yaml together.
-      # config_yaml: |
+      # Do not set config_file and config together.
+      # config: |
       #   autoMerge: true
       #   hooks:
       #     afterBump:
