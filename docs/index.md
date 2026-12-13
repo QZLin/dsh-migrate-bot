@@ -28,6 +28,7 @@ The entry point to the documentation: [README.md](../README.md) is where a consu
 | The three checks, what each one runs, and what a check may read | `docs/design/checks.md` | [The checks](design/checks.md#the-checks) |
 | Why the checks are keyless, and what that bounds | `docs/design/checks.md` | [What a check may read](design/checks.md#what-a-check-may-read) |
 | Every state, transition and guard of the migration statechart | `docs/reference/workflow.md` | [States](reference/workflow.md#states) |
+| Choosing inline YAML or a configuration file | `docs/operations/install.md` | [The workflow](operations/install.md#the-workflow) |
 | Every configuration key, its type and its default | `docs/reference/configuration.md` | [Configuration reference](reference/configuration.md#configuration-reference) |
 | Every project term, its name in code, and the words it replaces | `docs/glossary.md` | [Migrations](glossary.md#migrations) |
 | The full engineering principles every change follows | `docs/engineering.md` | [Persistent data design](engineering.md#1-persistent-data-design) |

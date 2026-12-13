@@ -72,9 +72,9 @@ function configRows(schema: JsonSchema, prefix: string, defaults = true): string
 function configuration(): string {
   const schema = z.toJSONSchema(configSchema, { io: 'input' }) as JsonSchema
   return page(
-    'Every key of .github/dsh-migrate.yml with its type, default and meaning.',
+    'Every consumer configuration key with its type, default and meaning.',
     'Configuration reference',
-    `A consumer configures the Action in \`.github/dsh-migrate.yml\`. Every key is optional, and an unknown key is an error. ${generatedFrom('src/config/schema.ts')}`,
+    `A consumer supplies configuration through inline YAML or a file, as [installation](../operations/install.md#the-workflow) describes. Every key is optional, and an unknown key is an error. ${generatedFrom('src/config/schema.ts')}`,
     ['| Key | Type | Default | Description |', '| --- | --- | --- | --- |', ...configRows(schema, '')],
   )
 }

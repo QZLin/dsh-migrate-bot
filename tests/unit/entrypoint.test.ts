@@ -71,3 +71,21 @@ test('every input the action declares is mapped by the manifest and the entrypoi
   }
   assert.equal(action.runs.using, 'composite')
 })
+
+test('inline YAML is passed as one literal argument, including shell syntax and newlines', { skip: withoutArrays }, () => {
+  const source = 'hooks:\n  afterBump:\n    - echo "$(touch should-not-run)"\n    - echo `literal`\n'
+  assert.deepEqual(argv({ INPUT_CONFIG_YAML: source }), ['bump', '--workdir', '<workspace>/.', `--config-yaml=${source}`])
+})
+
+test('the reusable workflow forwards both configuration sources to the Action', () => {
+  const workflow = parse(readFileSync(resolve(root, '.github/workflows/migrate.yml'), 'utf8')) as {
+    on: { workflow_call: { inputs: Record<string, { default: string }> } }
+    jobs: { bump: { steps: Array<{ id?: string; with?: Record<string, string> }> } }
+  }
+  const inputs = workflow.on.workflow_call.inputs
+  assert.equal(inputs.config?.default, '')
+  assert.equal(inputs.config_yaml?.default, '')
+  const action = workflow.jobs.bump.steps.find(step => step.id === 'action')
+  assert.equal(action?.with?.config, '${{ inputs.config }}')
+  assert.equal(action?.with?.config_yaml, '${{ inputs.config_yaml }}')
+})

@@ -26,10 +26,15 @@ on:
         required: false
         default: false
       config:
-        description: The configuration file, relative to the repository root
+        description: Configuration file relative to the repository root; empty discovers .github/dsh-migrate.yml; mutually exclusive with config_yaml
         type: string
         required: false
-        default: .github/dsh-migrate.yml
+        default: ''
+      config_yaml:
+        description: Inline YAML configuration; mutually exclusive with config
+        type: string
+        required: false
+        default: ''
     outputs:
       status:
         description: compatible, proposed, accepted, unpublished, failed, error, skipped, or the state an event left the migration in
@@ -70,5 +75,6 @@ jobs:
         with:
           command: bump
           config: ${{ inputs.config }}
+          config_yaml: ${{ inputs.config_yaml }}
           target: ${{ inputs.target }}
           force: ${{ inputs.force }}

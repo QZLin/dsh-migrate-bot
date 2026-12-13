@@ -1,11 +1,11 @@
 ---
 kind: reference
-description: Every key of .github/dsh-migrate.yml with its type, default and meaning.
+description: Every consumer configuration key with its type, default and meaning.
 ---
 
 # Configuration reference
 
-A consumer configures the Action in `.github/dsh-migrate.yml`. Every key is optional, and an unknown key is an error. This page is generated from `src/config/schema.ts` by `scripts/references.ts`; edit the source, not this page.
+A consumer supplies configuration through inline YAML or a file, as [installation](../operations/install.md#the-workflow) describes. Every key is optional, and an unknown key is an error. This page is generated from `src/config/schema.ts` by `scripts/references.ts`; edit the source, not this page.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |

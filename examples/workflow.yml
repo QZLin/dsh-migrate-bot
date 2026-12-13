@@ -32,4 +32,11 @@ jobs:
     with:
       target: ${{ inputs.dsh_release || '' }}
       force: ${{ inputs.bump_again || false }}
+      # Optional inline configuration instead of .github/dsh-migrate.yml.
+      # Do not set config and config_yaml together.
+      # config_yaml: |
+      #   autoMerge: true
+      #   hooks:
+      #     afterBump:
+      #       - node scripts/sync-metadata.mjs
     secrets: inherit

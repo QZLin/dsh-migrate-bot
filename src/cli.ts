@@ -2,7 +2,7 @@
 import { writeSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { loadConfigFile, parseConfig } from './config/load.ts'
+import { loadConfigFile, loadConfigYaml, parseConfig } from './config/load.ts'
 import { loadSecrets, secretValues } from './secrets.ts'
 import { createActivities } from './activities/index.ts'
 import { checkTree } from './activities/check-tree.ts'
@@ -34,6 +34,7 @@ commands:
 options:
   --workdir DIR         the plugin checkout (default: the current directory)
   --config FILE         the configuration (default: .github/dsh-migrate.yml when it exists)
+  --config-yaml YAML    inline YAML configuration, mutually exclusive with --config
   --target RELEASE      the dsh release to bump to, instead of the configured one
   --force               bump again to a dsh release already processed (skipped otherwise),
                         never while that release's proposal is open
@@ -43,6 +44,7 @@ options:
 const OPTIONS = {
   workdir: { type: 'string' },
   config: { type: 'string' },
+  'config-yaml': { type: 'string' },
   target: { type: 'string' },
   force: { type: 'boolean' },
   'skip-github': { type: 'boolean' },
@@ -73,11 +75,16 @@ function loadRuntime(options: Options, env: NodeJS.ProcessEnv): Runtime {
   const defaultConfig = join(workdir, '.github', 'dsh-migrate.yml')
   const configPath = options.config === undefined ? defaultConfig : resolve(workdir, options.config)
   let config: MigrateConfig
-  try {
-    config = loadConfigFile(configPath)
-  } catch (error) {
-    if (configPath !== defaultConfig || (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
-    config = parseConfig({})
+  if (options['config-yaml'] !== undefined && options.config !== undefined) throw new Error('--config and --config-yaml are mutually exclusive; choose one configuration source')
+  if (options['config-yaml'] !== undefined) {
+    config = loadConfigYaml(options['config-yaml'])
+  } else {
+    try {
+      config = loadConfigFile(configPath)
+    } catch (error) {
+      if (configPath !== defaultConfig || (error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      config = parseConfig({})
+    }
   }
   if (options.target !== undefined) config = { ...config, target: options.target }
   const loaded = loadSecrets([workdir, env.DSH_MIGRATE_APP_ROOT ?? workdir], { env })

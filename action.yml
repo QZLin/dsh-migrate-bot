@@ -14,9 +14,13 @@ inputs:
     required: false
     default: '.'
   config:
-    description: The configuration file, relative to the plugin checkout
+    description: Configuration file relative to the plugin checkout; empty discovers .github/dsh-migrate.yml when present; mutually exclusive with config_yaml
     required: false
-    default: .github/dsh-migrate.yml
+    default: ''
+  config_yaml:
+    description: Inline YAML configuration; mutually exclusive with config; otherwise the same schema and defaults as a configuration file
+    required: false
+    default: ''
   target:
     description: "The dsh release to bump the plugins to: latest, a version such as 0.2.1-rc.2, or a dsh-v* tag; empty uses the target in the configuration"
     required: false
@@ -77,6 +81,7 @@ runs:
         INPUT_COMMAND: ${{ inputs.command }}
         INPUT_WORKDIR: ${{ inputs.workdir }}
         INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_CONFIG_YAML: ${{ inputs.config_yaml }}
         INPUT_TARGET: ${{ inputs.target }}
         INPUT_FORCE: ${{ inputs.force }}
         INPUT_SKIP_GITHUB: ${{ inputs.skip_github }}

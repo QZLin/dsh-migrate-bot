@@ -18,7 +18,7 @@ A failure is reported, never repaired. What a failing check needs is a change to
 
 ## Install
 
-A plugin repository adds a workflow that calls this repository's reusable workflow, and optionally a configuration file; [docs/operations/install.md](docs/operations/install.md#the-workflow) has the steps. No secret is needed: the Action uses the workflow's own token.
+A plugin repository runs the Action with inline YAML or a configuration file; [docs/operations/install.md](docs/operations/install.md#the-workflow) has the steps. No secret is needed: the Action uses the workflow's own token.
 
 ```yaml
 name: dsh-migrate
@@ -35,11 +35,23 @@ permissions:
 
 jobs:
   dsh-migrate:
-    uses: QZLin/dsh-migrate-bot/.github/workflows/migrate.yml@v3
-    secrets: inherit
+    runs-on: ubuntu-latest
+    concurrency:
+      group: dsh-migrate-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: DSH Plugin Bump Bot
+        uses: QZLin/dsh-migrate-bot@v3
+        with:
+          config_yaml: |
+            target: latest
+            autoMerge: false
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 ```
 
-Every configuration key is in the [configuration reference](docs/reference/configuration.md).
+To use `.github/dsh-migrate.yml`, omit `config_yaml`; use `config` for another file path. The [reusable workflow](examples/workflow.yml) accepts the same two configuration inputs. Every configuration key is in the [configuration reference](docs/reference/configuration.md).
 
 ## The state branch and the badge
 

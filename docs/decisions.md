@@ -9,6 +9,7 @@ A new decision adds an entry to the Design decisions section of its owning docum
 | A migration consults no model | decided | [Workflow decisions](design/workflow.md#design-decisions) |
 | A bump adds target support without raising the plugin's runtime floor | decided | [Workflow decisions](design/workflow.md#design-decisions) |
 | A failed migration proposes a draft instead of being repaired | decided | [Workflow decisions](design/workflow.md#design-decisions) |
+| Inline YAML and a file are alternative configuration sources | decided | [Installation decisions](operations/install.md#design-decisions) |
 | Repository preparation hooks precede verification | decided | [Workflow decisions](design/workflow.md#design-decisions) |
 | Automatic merging is opt-in and tied to the verified head | decided | [Workflow decisions](design/workflow.md#design-decisions) |
 | The event log on the state branch is the only durable state | decided | [Workflow decisions](design/workflow.md#design-decisions) |

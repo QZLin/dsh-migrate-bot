@@ -77,5 +77,10 @@ export function parseConfig(raw: unknown): MigrateConfig {
  * @param filePath - absolute or relative path.
  */
 export function loadConfigFile(filePath: string): MigrateConfig {
-  return parseConfig(parseYaml(readFileSync(filePath, 'utf8')))
+  return loadConfigYaml(readFileSync(filePath, 'utf8'))
+}
+
+/** Decode inline YAML through the same validation as a configuration file. */
+export function loadConfigYaml(source: string): MigrateConfig {
+  return parseConfig(parseYaml(source))
 }

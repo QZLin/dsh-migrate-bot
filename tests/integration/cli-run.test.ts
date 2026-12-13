@@ -271,7 +271,7 @@ for (const blockedInitially of [false, true]) {
 }
 
 for (const command of ['bump', 'check']) {
-  test(`${command} runs repository hooks around verification`, async () => {
+  test(`${command} runs repository hooks around verification${command === 'bump' ? ' with inline YAML' : ' from a file'}`, async () => {
     const github = new FakeGitHub('acme/plugin')
     const server = await serve(github.fetch)
     const { repo, bin, output } = prepare('node verify.cjs', {
@@ -286,7 +286,7 @@ for (const command of ['bump', 'check']) {
     repo.git(['commit', '--quiet', '-m', 'configure hooks'])
     repo.git(['push', '--quiet', 'origin', 'HEAD:main'])
     try {
-      const result = await run([command, '--workdir', repo.work, '--target', '0.2.0'], environment(repo, bin, output, server.url))
+      const result = await run([command, '--workdir', repo.work, '--target', '0.2.0', ...(command === 'bump' ? ['--config-yaml', readFileSync(config, 'utf8')] : [])], environment(repo, bin, output, server.url))
       assert.equal(result.status, 0, result.output)
       assert.deepEqual(JSON.parse(readFileSync(join(repo.work, 'hook-report.json'), 'utf8')), { phase: 'afterChecks', status: 'pass' })
       const metadata = JSON.parse(readFileSync(join(repo.work, 'metadata.json'), 'utf8'))
