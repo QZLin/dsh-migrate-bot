@@ -11,17 +11,17 @@ description: Setting the Action up in a plugin repository: the workflow, the per
 
    No secret is needed: a migration consults no model, and the workflow's own token is enough. The reusable workflow maps `GITHUB_TOKEN` and nothing else.
 2. Optionally copy [examples/dsh-migrate.yml](../../examples/dsh-migrate.yml) to `.github/dsh-migrate.yml`. Every key is optional and listed in the [configuration reference](../reference/configuration.md); an unknown or renamed key fails the run with a message that names the replacement.
-3. In Settings → Actions → General → Workflow permissions, enable **Allow GitHub Actions to create and approve pull requests**. Without it the workflow token pushes the proposal branch and opens the issue, and then gets HTTP 403 when it opens the pull request.
+3. In Settings → Actions → General → Workflow permissions, enable **Allow GitHub Actions to create and approve pull requests**. Without it the workflow token pushes the proposal branch and then gets HTTP 403 when it opens the pull request.
 
 The reusable workflow holds the concurrency group that keeps one writer of the state branch at a time, and runs one job, `bump`, on the schedule and on manual dispatch. The caller grants `contents: write` (the proposal branch and the state branch), `issues: write` and `pull-requests: write`. The reusable workflow takes three inputs — `target` and `force` for a manual run, and `config` for a configuration file at another path — and returns the Action's `status`, `target_tag`, `verified_tag` and `pull_request_url` as its outputs.
 
-The Action is a composite Action: on each run it installs Node and the pnpm version pinned by `packageManager`, builds itself from the sources of the tag the workflow pins, and executes. No container runtime and no published image are involved, so a self-hosted runner needs only Node, git, bash and network access to the npm registry.
+The Action is a composite Action: on each run it installs Node and the pnpm version pinned by the Action's own `packageManager`, builds itself from the sources of the tag the workflow pins, and executes. The pnpm setup reads the Action's manifest, so a consumer may pin a different pnpm version. No container runtime and no published image are involved, so a self-hosted runner needs only Node, git, bash and network access to the npm registry.
 
 The first scheduled run bumps to the target release. When a later run skips a release, and what `force` changes, is in [starting a migration](../design/workflow.md#6-starting-a-migration).
 
 ## The proposal
 
-The migration pushes one branch, `dsh-migrate/proposal`, and opens one issue and one pull request that carry the changed fields and the output of every check. A pull request whose checks failed is a **draft**: merge it once the failure is fixed, or close it and wait for the next release.
+The migration publishes the [proposal](../design/workflow.md#5-what-a-consumer-sees). Issues may be disabled in the consumer repository; the pull request then carries the migration record. A successful Actions run can report failed checks by publishing a **draft** pull request. Read the check results and the workflow's `status` output before treating a run as verified. Merge a draft once its failure is fixed, or close it and wait for the next release.
 
 Do not add commits to the branch while the proposal is open: a newer release takes the proposal over with a force-push, and a proposal that carries commits a maintainer made is left alone until it is merged or closed.
 

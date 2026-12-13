@@ -49,7 +49,7 @@ An *activity* state asks the engine for one activity and leaves on its result. A
 | `checking.next` | decision |  |  |
 | `checking.running` | activity | computed from the context | Run the next check of the pass. |
 | `concluding` | activity | `inspectTree` | Decide what the tree that came out of the checks becomes: a proposal, a local change, or nothing. |
-| `publishing` | activity | computed from the context | Push the proposal branch and open or update the issue and the pull request, as a draft when a check failed. |
+| `publishing` | activity | computed from the context | Push the proposal branch and open or update the pull request and any enabled companion issue, as a draft when a check failed. |
 | `concluded` | decision |  |  |
 | `settled` | decision |  |  |
 | `awaitingMerge` | waiting |  | Wait for the maintainer to merge, close, or replace the proposal. |

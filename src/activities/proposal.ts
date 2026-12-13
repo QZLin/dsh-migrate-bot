@@ -11,7 +11,7 @@ import type { MigrationContext } from '../workflow/machine.ts'
 import type { MigrationEvent, Proposal } from '../workflow/model.ts'
 
 /**
- * Publish the proposal: one branch, one issue, one pull request per consumer.
+ * Publish the proposal: one branch and one pull request per consumer, with an issue when enabled.
  *
  * Every step finds what a previous attempt already created before creating
  * anything: the branch is force-pushed, and the issue and the pull request are
@@ -73,14 +73,20 @@ export async function publishProposal(
   gitOut(['push', '--quiet', '--force', 'origin', `HEAD:refs/heads/${PROPOSAL_BRANCH}`], { cwd: workdir })
 
   const inherited = context.input.proposal
-  const issue = inherited?.issue.number ?? (await deps.github.paginate(`/repos/${repo}/issues?state=open`, issueSchema))
-    .find(candidate => candidate.pull_request === undefined && candidate.body?.includes(PROPOSAL_MARKER) === true
-      && (candidate.user?.type === 'Bot' || TRUSTED_AUTHORS.has(candidate.author_association ?? '')))?.number
-  const issueLink = issue === undefined
-    ? await deps.github.rest('POST', `/repos/${repo}/issues`, issueSchema, { title: documents.title, body: documents.issue })
-    : await deps.github.rest('PATCH', `/repos/${repo}/issues/${String(issue)}`, issueSchema, { title: documents.title, body: documents.issue, state: 'open' })
+  const repository = await deps.github.rest('GET', `/repos/${repo}`, z.object({ has_issues: z.boolean() }))
+  let issueLink: z.infer<typeof issueSchema> | undefined
+  if (repository.has_issues) {
+    const issue = inherited?.issue?.number ?? (await deps.github.paginate(`/repos/${repo}/issues?state=open`, issueSchema))
+      .find(candidate => candidate.pull_request === undefined && candidate.body?.includes(PROPOSAL_MARKER) === true
+        && (candidate.user?.type === 'Bot' || TRUSTED_AUTHORS.has(candidate.author_association ?? '')))?.number
+    issueLink = issue === undefined
+      ? await deps.github.rest('POST', `/repos/${repo}/issues`, issueSchema, { title: documents.title, body: documents.issue })
+      : await deps.github.rest('PATCH', `/repos/${repo}/issues/${String(issue)}`, issueSchema, { title: documents.title, body: documents.issue, state: 'open' })
+  }
 
-  const pullBody = `${documents.pullRequest}\nCloses #${String(issueLink.number)}\n`
+  const pullBody = issueLink === undefined
+    ? `${documents.pullRequest}\n## Migration record\n\n${documents.issue}\n`
+    : `${documents.pullRequest}\nCloses #${String(issueLink.number)}\n`
   const pull = inherited?.pullRequest.number ?? (await deps.github.paginate(
     `/repos/${repo}/pulls?state=open&head=${encodeURIComponent(`${deps.repository.owner}:${PROPOSAL_BRANCH}`)}`,
     pullSchema,
@@ -106,7 +112,7 @@ export async function publishProposal(
   const proposal: Proposal = {
     branch: PROPOSAL_BRANCH,
     headSha,
-    issue: { number: issueLink.number, url: issueLink.html_url },
+    ...(issueLink === undefined ? {} : { issue: { number: issueLink.number, url: issueLink.html_url } }),
     pullRequest: { number: pullLink.number, url: pullLink.html_url },
     draft,
   }

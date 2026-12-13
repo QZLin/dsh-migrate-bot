@@ -30,6 +30,7 @@ export class FakeGitHub {
   readonly requests: Array<{ method: string; path: string; body?: unknown }> = []
   readonly issues = new Map<number, FakeIssue>()
   readonly pulls = new Map<number, FakePull>()
+  hasIssues = true
   private next = 1
 
   constructor(readonly repo = 'acme/plugin') {}
@@ -98,11 +99,13 @@ export class FakeGitHub {
       return this.json(200, { data: { proposal: { pullRequest: { isDraft: pull.draft } } } })
     }
     if (!path.startsWith(own)) return this.json(404, { message: 'Not Found' })
+    if (path === own && method === 'GET') return this.json(200, { has_issues: this.hasIssues })
     const rest = path.slice(own.length)
     const segments = rest.split('/').filter(Boolean)
     const [collection, id, sub] = segments
     const number = id === undefined ? undefined : Number(id)
 
+    if (collection === 'issues' && !this.hasIssues) return this.json(410, { message: 'Issues has been disabled in this repository.' })
     if (collection === 'issues' && number === undefined) {
       if (method === 'GET') {
         const open = [...this.issues.values()].filter(issue => url.searchParams.get('state') !== 'open' || issue.state === 'open')

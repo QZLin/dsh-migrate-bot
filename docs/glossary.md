@@ -26,7 +26,7 @@ Every document uses these terms as written here and does not redefine them. *Rep
 | **failure fingerprint** | The normalised first failing line of a check; what the proposal quotes. | `fingerprint` | failure signature |
 | **changed tree** | A working tree with changes outside the ignored paths. | `isTreeChanged` | — |
 | **ignored paths** | Paths a migration never commits or counts as a change. | `IGNORED_PATHS` | migrate noise |
-| **proposal** | The branch, issue and pull request a migration publishes for a changed tree. | `Proposal`, branch `dsh-migrate/proposal` | migrate PR, migration PR, migrate pull request, migration pull request |
+| **proposal** | The branch, pull request and optional companion issue a migration publishes for a changed tree. | `Proposal`, branch `dsh-migrate/proposal` | migrate PR, migration PR, migrate pull request, migration pull request |
 | **draft proposal** | A proposal whose checks failed: the pull request is a draft, and says the change is not ready to merge. | `Proposal.draft` | failed migration PR |
 | **state branch** | The branch that holds every migration's event log and the badge. | `dsh-migrate/state` | seen.json, seen state |
 | **event log** | The append-only events of one migration, from which its state is replayed. | `migrations/<version>/events.jsonl` | — |

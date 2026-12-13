@@ -41,7 +41,8 @@ export const proposalSchema = z.strictObject({
   branch: z.string().min(1),
   /** The commit the proposal branch was pushed at. */
   headSha: z.string().min(1),
-  issue: linkSchema,
+  /** Absent when the consumer disables Issues; existing event logs retain their links. */
+  issue: linkSchema.optional(),
   pullRequest: linkSchema,
   /**
    * Whether the pull request is a draft. A migration whose checks failed still

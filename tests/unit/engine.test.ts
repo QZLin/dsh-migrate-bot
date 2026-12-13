@@ -182,3 +182,19 @@ test('live state events are unique transitions and end at the final state', asyn
     repo.cleanup()
   }
 })
+
+test('a PR-only proposal persists, replays and is accepted without an issue link', async () => {
+  const repo = checkout()
+  try {
+    const { issue: _issue, ...published } = proposal(9)
+    await engine(repo, scripted(published)).start('0.2.0', plain)
+    const reader = new StateStore(repo.clone())
+    const state = reader.read()
+    const event = state.logs.get('0.2.0')?.at(-1)
+    assert.equal(event?.kind === 'event' && event.event.type === 'proposal.published' && event.event.proposal.issue === undefined, true)
+    const accepted = await engine(repo, scripted(published)).deliver('0.2.0', { type: 'pull-request.closed', number: 9, merged: true })
+    assert.equal(accepted.state, 'accepted')
+  } finally {
+    repo.cleanup()
+  }
+})

@@ -83,7 +83,7 @@ ${formatWorkingTree(redact(input.diff))}
 
 ${verdict}
 
-This pull request raises \`${plugin}\` to DeepSeek Harness \`${target}\`. The companion issue carries every changed field and the full check output.
+This pull request raises \`${plugin}\` to DeepSeek Harness \`${target}\`. The migration record carries every changed field and the check output.
 
 ${summary}
 

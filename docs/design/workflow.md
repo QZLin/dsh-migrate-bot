@@ -16,7 +16,7 @@ One migration moves one consumer repository to one target release. It bumps the 
 
 ## 2. The shape
 
-`bumping` applies the dependency version policy below and, when asked, raises each plugin version. `checking` runs the enabled checks in order and stops at the first failure, because a later check would report the consequence of the earlier one. `concluding` inspects the tree once and decides: a changed tree with publishing on becomes a proposal; a changed tree with publishing off ends `unpublished`; an unchanged tree that failed ends `failed`; an unchanged tree that passed ends `compatible`. `publishing` pushes the branch and opens or updates the issue and the pull request. `awaitingMerge` waits for the maintainer, and its close moves the migration to `accepted` or `rejected`.
+`bumping` applies the dependency version policy below and, when asked, raises each plugin version. `checking` runs the enabled checks in order and stops at the first failure, because a later check would report the consequence of the earlier one. `concluding` inspects the tree once and decides: a changed tree with publishing on becomes a proposal; a changed tree with publishing off ends `unpublished`; an unchanged tree that failed ends `failed`; an unchanged tree that passed ends `compatible`. `publishing` pushes the branch and opens or updates the pull request and any enabled companion issue. `awaitingMerge` waits for the maintainer, and its close moves the migration to `accepted` or `rejected`.
 
 The scope is the repository, not a plugin: a consumer holding several plugins gets one migration, one proposal and one bump event that names every manifest it touched.
 
@@ -70,7 +70,7 @@ Nothing else is stored. The processed release, the verified release and the open
 
 ## 5. What a consumer sees
 
-The proposal is one branch, `dsh-migrate/proposal`, force-pushed, with one issue and one pull request that carry the changed fields, the output of the check that failed, and the working-tree diff. Both bodies carry a hidden marker, so a retry finds what a previous attempt created instead of opening a second one. The pull request is a draft when its checks failed. A reused pull request changes draft state through GitHub's `convertPullRequestToDraft` or `markPullRequestReadyForReview` mutation; its actual state is read before conversion, so retrying does not convert it twice.
+The proposal is one branch, `dsh-migrate/proposal`, force-pushed, with one pull request and, when the repository enables Issues, one companion issue that carry the changed fields, the output of the check that failed, and the working-tree diff. The published bodies carry a hidden marker, so a retry finds what a previous attempt created instead of opening a second one. When Issues are disabled, the pull request also carries the full migration record and has no closing-issue reference. Repository metadata is read on every publish, so disabling Issues does not block an inherited proposal and enabling them adds a companion issue on the next publish. The event log omits the issue link for a PR-only proposal; existing logs with issue links still replay. The pull request is a draft when its checks failed. A reused pull request changes draft state through GitHub's `convertPullRequestToDraft` or `markPullRequestReadyForReview` mutation; its actual state is read before conversion, so retrying does not convert it twice.
 
 The branch carries the default branch's `.github/workflows/` as it stands when the proposal is pushed: GitHub refuses a push by a token without the `workflows` permission when the branch's workflow files differ from the default branch's, and the default branch can change them while the migration runs. A workflow change the bump made itself is left out the same way, and the proposal says so.
 
@@ -80,7 +80,7 @@ The decision happens before a migration exists, so it is not part of the statech
 
 - a release already processed is skipped, unless the run is forced;
 - a release whose own proposal is open is skipped even when forced: the new run would replace the log that holds the proposal, and a run that did not publish would leave the pull request open with no migration behind it;
-- a newer release takes over the open proposal — same branch, same issue, same pull request — unless a maintainer has committed to it, which a force-push would discard.
+- a newer release takes over the open proposal — same branch, same pull request and any enabled companion issue — unless a maintainer has committed to it, which a force-push would discard.
 
 The close of a proposal's pull request normally arrives as its own event. A job that failed, or that GitHub cancelled while another of the concurrency group waited, delivers it late: every run first asks GitHub whether the open proposal's pull request is still open, and delivers the close when it is not.
 

@@ -180,7 +180,7 @@ export const migrationMachine = setup({
       },
     },
     publishing: {
-      description: 'Push the proposal branch and open or update the issue and the pull request, as a draft when a check failed.',
+      description: 'Push the proposal branch and open or update the pull request and any enabled companion issue, as a draft when a check failed.',
       entry: {
         type: 'run',
         params: ({ context }) => ({ activity: 'publishProposal', draft: context.failure !== undefined }),
