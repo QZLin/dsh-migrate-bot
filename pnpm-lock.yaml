@@ -16,7 +16,7 @@ importers:
         version: 5.9.3
       xstate:
         specifier: ^5.33.2
-        version: 5.33.2
+        version: 5.33.5
       yaml:
         specifier: ^2.8.1
         version: 2.9.1
@@ -62,8 +62,8 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  xstate@5.33.2:
-    resolution: {integrity: sha512-8tC7yXgeCvpT8gKEeEje6ikJJG1wpnoLiXe+HfECW8m10ubMd3QxKOwWA8KxPJVBcLwfdRoMKYxIBGYKmo37/A==}
+  xstate@5.33.5:
+    resolution: {integrity: sha512-i6lL5nZqAUo98TfvOsRETUJS9tlXfcmDuNuyZyNCIR8jIdVorqoMcce5pGyWwA6g2aagtWobCrMsNbd93xgjhg==}
 
   yaml@2.9.1:
     resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
@@ -93,7 +93,7 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  xstate@5.33.2: {}
+  xstate@5.33.5: {}
 
   yaml@2.9.1: {}
 
