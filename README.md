@@ -6,19 +6,17 @@ A GitHub Action that raises a [DeepSeek Harness](https://github.com/deepseek-ai/
 
 For each consumer repository and target release, one migration, which covers the plugin at the repository's root or every plugin below it:
 
-1. adds the target release to the dsh declarations the plugin runs against — its dependency blocks and `engines.dsh` — without ever raising their minimum, moves development dependencies to the target, and, unless the consumer turns it off, raises each plugin's own `version` by a patch ([dependency version policy](docs/design/workflow.md#dependency-version-policy));
-2. runs the [checks](docs/design/checks.md#the-checks) — mechanical (dependency contract, build, typecheck, tests), boot, and web — and stops at the first failure;
-3. proposes the changed tree on the branch `dsh-migrate/proposal`, with a pull request and, when Issues are enabled, a companion issue that carry the changed fields and the output of every check. A migration whose checks failed publishes the same proposal as a draft, so the change and its failure are read together.
+1. adds the target release to the dsh declarations the plugin runs against — its dependency blocks and `engines.dsh` — without ever raising their minimum, moves development dependencies to the target, and, unless the consumer turns it off, raises each plugin's own `version` by a patch;
+2. runs the checks — mechanical (dependency contract, build, typecheck, tests), boot, and web — and stops at the first failure;
+3. proposes the changed tree on the branch `dsh-migrate/proposal` as a pull request (and, when `proposal.issue: true` is configured and repository Issues are enabled, an optional companion issue) carrying the changed fields and the output of every check. A migration whose checks failed publishes the same proposal as a draft, so the change and its failure are read together.
 
-Consumers can use [repository hooks and automatic merging](docs/operations/install.md#the-proposal) to prepare metadata and lockfiles before verification, then merge passing proposals at their verified head commit.
-
-A newer release takes over the open proposal instead of opening a second one. A repository that a release already leaves alone is skipped, and so is a release whose own proposal is still open. The workflow is specified as a statechart; its states and transitions are in the [workflow reference](docs/reference/workflow.md), and the design is in [docs/design/workflow.md](docs/design/workflow.md).
+A newer release takes over the open proposal instead of opening a second one. A repository that a release already leaves alone is skipped, and so is a release whose own proposal is still open.
 
 A failure is reported, never repaired. What a failing check needs is a change to the plugin's own code, and that decision belongs to whoever maintains it: the draft pull request is where they make it.
 
 ## Install
 
-A plugin repository runs the Action with inline YAML or a configuration file; [docs/operations/install.md](docs/operations/install.md#the-workflow) has the steps. No secret is needed: the Action uses the workflow's own token.
+A plugin repository runs the Action with inline YAML or a configuration file. No secret is needed: the Action uses the workflow's own token and permissions.
 
 ```yaml
 name: dsh-migrate
@@ -30,8 +28,8 @@ on:
 
 permissions:
   contents: write
-  issues: write
   pull-requests: write
+  # issues: write # only needed when proposal.issue: true
 
 jobs:
   dsh-migrate:
@@ -51,7 +49,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 ```
 
-To use `.github/dsh-migrate.yml`, omit `config`; use `config_file` for another file path. The [reusable workflow](examples/workflow.yml) accepts the same two configuration inputs. Every configuration key is in the [configuration reference](docs/reference/configuration.md).
+The default `target: latest` selects the newest stable dsh release. Set `target: latest-dev` when the repository should follow the newest prerelease. To use `.github/dsh-migrate.yml`, omit `config`; use `config_file` for another file path. The [reusable workflow](examples/workflow.yml) accepts the same two configuration inputs. Every configuration key is in the [configuration reference](docs/configuration.md).
 
 ## The state branch and the badge
 
@@ -74,10 +72,6 @@ node dist/src/cli.js check --workdir /path/to/plugin --target 0.2.0-rc.2
 `check` runs every check on a working tree without starting a migration or publishing a proposal. `bump` runs a whole migration; pass `--skip-github` so it calls no GitHub API and opens no proposal or issue. It still writes its state branch to the checkout's `origin` when there is one, and keeps it as a local ref when the clone has none. The boot and web checks install the target release from npm into `DSH_MIGRATE_HOME` (default `.dsh-migrate/`), once per release.
 
 The Action is a composite Action: it installs Node and pnpm on the runner, builds itself from the tag's own sources, and runs. No container runtime is needed, and no image has to be published, so a self-hosted runner needs only Node and git.
-
-## Contributing
-
-[AGENTS.md](AGENTS.md) states the package manager rule, [docs/engineering.md](docs/engineering.md) holds the rules every change follows, and [docs/index.md](docs/index.md) lists every document and the section that owns each subject. Run `pnpm run gates` and `pnpm test` before pushing.
 
 ## Special thanks
 

@@ -114,9 +114,9 @@ test('a run bumps the plugin, checks it and proposes the result, and the next ru
     }
     assert.equal(manifest.version, '1.0.1')
     assert.equal(manifest.peerDependencies['@deepseek-ai/dsh-agent'], '^0.1.7 || ^0.2.0')
-    const issue = [...github.issues.values()][0]
-    assert.match(issue?.body ?? '', /Source release: `dsh-v0\.1\.7` \(declared-peers\)/)
-    assert.match(issue?.body ?? '', /peerDependencies\.@deepseek-ai\/dsh-agent: `\^0\.1\.7` → `\^0\.1\.7 \|\| \^0\.2\.0`/)
+    assert.equal(github.issues.size, 0)
+    assert.match(pull?.body ?? '', /Source release: `dsh-v0\.1\.7` \(declared-peers\)/)
+    assert.match(pull?.body ?? '', /peerDependencies\.@deepseek-ai\/dsh-agent: `\^0\.1\.7` → `\^0\.1\.7 \|\| \^0\.2\.0`/)
 
     const skipped = await run(['bump', '--workdir', repo.work, '--target', '0.2.0'], env)
     assert.equal(skipped.status, 0)
@@ -192,8 +192,8 @@ assert.equal(manifest.devDependencies[${JSON.stringify(dependency)}], '^' + proc
     assert.equal(manifest.devDependencies[dependency], `^${target}`)
     assert.equal(repo.git(['diff', '--name-only', 'main', 'dsh-migrate/proposal'], repo.remote), 'package.json')
     assert.equal(repo.git(['show', 'dsh-migrate/proposal:index.js'], repo.remote), 'export const apply = () => {}')
-    const issue = [...github.issues.values()][0]
-    assert.match(issue?.body ?? '', /Source release: `dsh-v0\.2\.2-rc\.1`/)
+    assert.equal(github.issues.size, 0)
+    assert.match(pull?.body ?? '', /Source release: `dsh-v0\.2\.2-rc\.1`/)
     assert.match(pull?.body ?? '', /0\.2\.2-rc\.1 \|\| \^0\.2\.2-rc\.3/)
     assert.match(pull?.body ?? '', /does not upgrade your deployed harness/)
   } finally {
@@ -347,3 +347,26 @@ for (const command of ['bump', 'check']) {
     }
   })
 }
+
+test('proposal.issue enables the companion issue alongside the pull request', async () => {
+  const github = new FakeGitHub('acme/plugin')
+  const server = await serve(github.fetch)
+  const { repo, bin, output } = prepare('true')
+  const config = join(repo.work, '.github', 'dsh-migrate.yml')
+  writeFileSync(config, `proposal:\n  issue: true\n${readFileSync(config, 'utf8')}`)
+  repo.git(['add', '.github/dsh-migrate.yml'])
+  repo.git(['commit', '--quiet', '-m', 'enable companion issue'])
+  repo.git(['push', '--quiet', 'origin', 'HEAD:main'])
+  try {
+    const bumped = await run(['bump', '--workdir', repo.work, '--target', '0.2.0'], environment(repo, bin, output, server.url))
+    assert.equal(bumped.status, 0, bumped.output)
+    const pull = [...github.pulls.values()][0]
+    const issue = [...github.issues.values()][0]
+    assert.ok(issue)
+    assert.match(pull?.body ?? '', new RegExp(`Closes #${String(issue.number)}`))
+    assert.match(issue.body, /Source release: `dsh-v0\.1\.7` \(declared-peers\)/)
+  } finally {
+    await server.close()
+    repo.cleanup()
+  }
+})

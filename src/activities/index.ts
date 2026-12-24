@@ -73,7 +73,14 @@ export function createActivities(deps: ActivityDeps): ActivityRunner {
           secrets: deps.secrets,
         })
         return await publishProposal(
-          { workdir: deps.workdir, github: deps.github.client, repository: deps.github.repository, defaultBranch: deps.github.defaultBranch, secrets: deps.secrets },
+          {
+            workdir: deps.workdir,
+            github: deps.github.client,
+            repository: deps.github.repository,
+            defaultBranch: deps.github.defaultBranch,
+            createIssue: deps.config.proposal.issue,
+            secrets: deps.secrets,
+          },
           context,
           documents,
           request.draft,

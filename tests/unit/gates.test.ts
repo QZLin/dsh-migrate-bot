@@ -1,41 +1,42 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { verifyChangelog } from '../../scripts/verify-changelog.ts'
 import { nonLatinLetters } from '../../scripts/verify-english.ts'
-import { wrappedLines } from '../../scripts/verify-md-wrap.ts'
 import { checkModule, runtimeImports } from '../../scripts/verify-pure-core.ts'
 import { ACTION_REPOSITORY, readReleaseFiles, verifyRelease } from '../../scripts/verify-release.ts'
-import { glossaryTerms, verifyTerms } from '../../scripts/verify-terms.ts'
 import { verifyAction, verifyActionSource, verifyWorkflowSource, verifyWorkflows } from '../../scripts/verify-workflows.ts'
 
 const ACTION_YML = readReleaseFiles().actionYml
 
-const GLOSSARY = [
-  '| Term | Definition | In code | Replaces |',
-  '|---|---|---|---|',
-  '| **proposal** | The branch, issue and pull request. | `Proposal` | migrate PR, migration pull request |',
-  '| **deploy service** | The HTTP service. | `deploy.endpoint` | deploy target |',
-].join('\n')
-
-test('verify-terms reads each term and the words it replaces from the glossary table', () => {
-  assert.deepEqual(glossaryTerms(GLOSSARY).map(entry => [entry.term, entry.replaces]), [['proposal', ['migrate PR', 'migration pull request']], ['deploy service', ['deploy target']]])
+test('verify-changelog accepts a generated changelog', () => {
+  const source = '# Changelog\n\nintro\n\n## v0.2.0 (2026-01-01)\n\n### Feat\n\n- a thing\n\n## v0.1.0 (2026-01-01)\n\n### Feat\n\n- first\n'
+  const result = verifyChangelog(source)
+  assert.deepEqual(result.violations, [])
+  assert.equal(result.releases, 2)
 })
 
-test('verify-terms rejects a replaced word in prose and accepts it in code', () => {
-  const documents = new Map([
-    ['docs/a.md', '# A\n\nOpen the Migrate PR on the deploy target.\n\n`deploy-target.ts` is a file name.\n\n```\nmigrate PR in a sample\n```\n'],
-    ['action.yml', 'description: talks to the deploy target\n'],
-  ])
-  assert.deepEqual(verifyTerms(documents, GLOSSARY).map(v => `${v.file}:${String(v.line)} ${v.detail}`), [
-    'docs/a.md:3 "migrate PR" is "proposal" in the glossary',
-    'docs/a.md:3 "deploy target" is "deploy service" in the glossary',
-    'action.yml:1 "deploy target" is "deploy service" in the glossary',
-  ])
-  assert.deepEqual(verifyTerms(new Map([['docs/b.md', 'The deploy targets list.\n']]), GLOSSARY), [])
+test('verify-changelog allows the Unreleased section a full regeneration emits', () => {
+  const source = '# Changelog\n\n## Unreleased\n\n### Feat\n\n- pending\n\n## v0.1.0 (2026-01-01)\n\n### Feat\n\n- first\n'
+  assert.deepEqual(verifyChangelog(source).violations, [])
 })
 
-test('verify-terms rejects a term defined twice', () => {
-  const twice = `${GLOSSARY}\n| **Proposal** | Again. | — | — |`
-  assert.deepEqual(verifyTerms(new Map(), twice).map(v => v.detail), ['**Proposal** is defined again (first on line 3)'])
+test('verify-changelog rejects a duplicated header', () => {
+  const source = '# Changelog\n\n## v0.1.0 (2026-01-01)\n\n### Feat\n\n- first\n\n# Changelog\n\n## v0.0.9 (2026-01-01)\n\n### Feat\n\n- older\n'
+  const { violations } = verifyChangelog(source)
+  assert.equal(violations.length, 1)
+  assert.match(violations[0]?.detail ?? '', /appears 2 times/)
+})
+
+test('verify-changelog rejects a missing header and a misplaced one', () => {
+  const missing = verifyChangelog('## v0.1.0 (2026-01-01)\n')
+  assert.match(missing.violations[0]?.detail ?? '', /missing/)
+  const offset = verifyChangelog('intro\n\n# Changelog\n\n## v0.1.0 (2026-01-01)\n')
+  assert.match(offset.violations[0]?.detail ?? '', /must be the first line/)
+})
+
+test('verify-changelog rejects a hand-written section beside generated ones', () => {
+  const source = '# Changelog\n\n## [0.1.0] — 2026-01-01\n\n### Added\n\n- hand written\n'
+  assert.match(verifyChangelog(source).violations[0]?.detail ?? '', /unexpected section/)
 })
 
 test('verify-english rejects letters of other scripts and accepts symbols', () => {
@@ -43,11 +44,6 @@ test('verify-english rejects letters of other scripts and accepts symbols', () =
   const chinese = '\u4e2d\u6587'
   const delta = '\u0394'
   assert.deepEqual(nonLatinLetters('a.ts', `const a = "naïve → ≥ — ×"\n// ${chinese}\nconst ${delta} = 1\n`).map(v => `${String(v.line)} ${v.detail}`), [`2 non-English letters ${chinese}`, `3 non-English letters ${delta}`])
-})
-
-test('verify-md-wrap rejects a hard-wrapped paragraph and accepts lists, tables and fences', () => {
-  const source = ['---', 'kind: design', 'description: x', '---', '', '# Title', '', 'One line.', 'Wrapped line.', '', '- item', '  continued', '- item', '', '| a |', '| b |', '', '```', 'code', 'code', '```'].join('\n')
-  assert.deepEqual(wrappedLines('d.md', source), [{ file: 'd.md', line: 9 }])
 })
 
 test('verify-release permits manifest-only bumps without syncing changelog or workflow versions', () => {

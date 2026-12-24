@@ -50,6 +50,8 @@ export interface ProposalDeps {
   github: GitHubClient
   repository: Repository
   defaultBranch: string
+  /** Whether to open or update a companion issue alongside the pull request. */
+  createIssue?: boolean | undefined
   /** Configured credential values to remove from published reports. */
   secrets?: readonly string[] | undefined
 }
@@ -73,15 +75,17 @@ export async function publishProposal(
   gitOut(['push', '--quiet', '--force', 'origin', `HEAD:refs/heads/${PROPOSAL_BRANCH}`], { cwd: workdir })
 
   const inherited = context.input.proposal
-  const repository = await deps.github.rest('GET', `/repos/${repo}`, z.object({ has_issues: z.boolean() }))
   let issueLink: z.infer<typeof issueSchema> | undefined
-  if (repository.has_issues) {
-    const issue = inherited?.issue?.number ?? (await deps.github.paginate(`/repos/${repo}/issues?state=open`, issueSchema))
-      .find(candidate => candidate.pull_request === undefined && candidate.body?.includes(PROPOSAL_MARKER) === true
-        && (candidate.user?.type === 'Bot' || TRUSTED_AUTHORS.has(candidate.author_association ?? '')))?.number
-    issueLink = issue === undefined
-      ? await deps.github.rest('POST', `/repos/${repo}/issues`, issueSchema, { title: documents.title, body: documents.issue })
-      : await deps.github.rest('PATCH', `/repos/${repo}/issues/${String(issue)}`, issueSchema, { title: documents.title, body: documents.issue, state: 'open' })
+  if (deps.createIssue === true) {
+    const repository = await deps.github.rest('GET', `/repos/${repo}`, z.object({ has_issues: z.boolean() }))
+    if (repository.has_issues) {
+      const issue = inherited?.issue?.number ?? (await deps.github.paginate(`/repos/${repo}/issues?state=open`, issueSchema))
+        .find(candidate => candidate.pull_request === undefined && candidate.body?.includes(PROPOSAL_MARKER) === true
+          && (candidate.user?.type === 'Bot' || TRUSTED_AUTHORS.has(candidate.author_association ?? '')))?.number
+      issueLink = issue === undefined
+        ? await deps.github.rest('POST', `/repos/${repo}/issues`, issueSchema, { title: documents.title, body: documents.issue })
+        : await deps.github.rest('PATCH', `/repos/${repo}/issues/${String(issue)}`, issueSchema, { title: documents.title, body: documents.issue, state: 'open' })
+    }
   }
 
   const pullBody = issueLink === undefined

@@ -1,11 +1,18 @@
 # Copy to .github/dsh-migrate.yml in the plugin repository. Every key is
-# optional; docs/reference/configuration.md lists them all with their defaults.
+# optional; docs/configuration.md lists them all with their defaults.
 # The schedule lives in the workflow file: GitHub only honors on.schedule there.
 
+# `latest` selects the newest stable dsh release. Use `latest-dev` to follow
+# prereleases instead.
 target: latest
 
 # Opt-in: merge passing, non-draft proposals at their verified head commit.
 # autoMerge: true
+
+# Opt-in: also open or update a companion issue alongside the proposal PR.
+# By default only the pull request is opened.
+# proposal:
+#   issue: true
 
 bump:
   # Raise each plugin's own `version` by a patch during the dependency update.

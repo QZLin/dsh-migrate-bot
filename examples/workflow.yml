@@ -1,8 +1,7 @@
 # Copy to .github/workflows/dsh-migrate.yml in the plugin repository, set the
-# cron, and pin the release: `@v3` exists once 3.0.0 is released, and a release
-# candidate is pinned by its tag (docs/operations/release.md). The job lives in
-# the reusable workflow this calls; this file only chooses the triggers.
-# docs/operations/install.md explains every part.
+# cron, and pin the Action tag (`@v3` for stable v3 releases, or an exact tag
+# for a prerelease). The job lives in the reusable workflow this calls; this
+# file only chooses the triggers. See docs/configuration.md for all options.
 
 name: dsh-migrate
 
@@ -12,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       dsh_release:
-        description: dsh release to bump the plugins to, such as 0.2.1-rc.2 (empty = the target in .github/dsh-migrate.yml, by default the newest dsh release)
+        description: dsh release to bump the plugins to, such as 0.2.1-rc.2; use latest-dev for the newest prerelease (empty = the target in .github/dsh-migrate.yml, by default the newest stable dsh release)
         required: false
         type: string
       bump_again:

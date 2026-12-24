@@ -9,6 +9,7 @@ test('an empty file yields the defaults', () => {
     const config = parseConfig(raw)
     assert.equal(config.target, 'latest')
     assert.equal(config.autoMerge, false)
+    assert.equal(config.proposal.issue, false)
     assert.equal(config.bump.ownVersion, true)
     assert.equal(config.checks.boot.enabled, true)
     assert.equal(config.checks.boot.timeoutMs, 180_000)
@@ -57,6 +58,11 @@ test('the shipped example configuration validates', () => {
 test('automatic merging is opt-in', () => {
   assert.equal(parseConfig({ autoMerge: true }).autoMerge, true)
   assert.throws(() => parseConfig({ autoMerge: 'yes' }), /autoMerge/)
+})
+
+test('companion issue creation is opt-in', () => {
+  assert.equal(parseConfig({ proposal: { issue: true } }).proposal.issue, true)
+  assert.throws(() => parseConfig({ proposal: { issue: 'yes' } }), /proposal\.issue/)
 })
 
 test('hook phases validate commands and default to empty lists', () => {

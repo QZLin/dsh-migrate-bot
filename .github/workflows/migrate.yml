@@ -14,7 +14,7 @@ on:
   workflow_call:
     inputs:
       target:
-        description: "The dsh release to bump the plugins to: latest, a version such as 0.2.1-rc.2, or a dsh-v* tag; empty uses the target in the configuration"
+        description: "The dsh release to bump the plugins to: latest (newest stable), latest-dev (newest including prereleases), a version such as 0.2.1-rc.2, or a dsh-v* tag; empty uses the target in the configuration"
         type: string
         required: false
         default: ''

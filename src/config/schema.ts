@@ -21,13 +21,17 @@ const checkSchema = (timeoutMs: number, what: string) => z.strictObject({
 
 export const configSchema = z.strictObject({
   target: z.string().min(1).default('latest')
-    .describe('The dsh release to bump the plugins to: `latest`, a version such as `0.2.0-rc.2`, or a `dsh-v*` tag.'),
+    .describe('The dsh release to bump the plugins to: `latest` (the newest stable release), `latest-dev` (the newest release including prereleases), a version such as `0.2.0-rc.2`, or a `dsh-v*` tag.'),
   bump: z.strictObject({
     ownVersion: z.boolean().default(true)
       .describe('Raise each plugin\'s own `version` by a patch during the dependency update.'),
   }).prefault({}),
   autoMerge: z.boolean().default(false)
     .describe('Merge a passing, non-draft proposal at its recorded head commit; repository rules still apply.'),
+  proposal: z.strictObject({
+    issue: z.boolean().default(false)
+      .describe('Open or update a companion issue alongside the proposal pull request (requires repository Issues to be enabled).'),
+  }).prefault({}),
   hooks: z.strictObject({
     beforeBump: z.array(z.string().min(1)).default([]).describe('Repository-root commands before changing versions; bump only.'),
     afterBump: z.array(z.string().min(1)).default([]).describe('Repository-root commands after changing versions and before checks; bump only.'),

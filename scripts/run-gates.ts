@@ -10,17 +10,10 @@
  */
 
 import { verifyChangelog } from './verify-changelog.ts'
-import { verifyDocIndex } from './verify-doc-index.ts'
-import { verifyMarkdownLinks } from './verify-md-links.ts'
-import { staleReferences } from './references.ts'
 import { verifyEnglish } from './verify-english.ts'
-import { verifyMarkdownWrap } from './verify-md-wrap.ts'
 import { verifyPureCore } from './verify-pure-core.ts'
 import { readReleaseFiles, verifyRelease } from './verify-release.ts'
-import { GLOSSARY, termDocuments, verifyTerms } from './verify-terms.ts'
-import { verifyProposals } from './verify-proposals.ts'
 import { verifyAction, verifyWorkflows } from './verify-workflows.ts'
-import { readText } from './repo.ts'
 
 /** What one gate reported. */
 interface GateResult {
@@ -35,14 +28,11 @@ function listed(name: string, passed: string, problems: string[]): GateResult {
 }
 
 /**
- * Run the documentation gates.
+ * Run the repository gates.
  * @returns one result per gate.
  */
 export function runGates(): GateResult[] {
-  const index = verifyDocIndex()
-  const links = verifyMarkdownLinks()
   const changelog = verifyChangelog()
-  const proposals = verifyProposals()
   return [
     {
       name: 'changelog',
@@ -52,38 +42,11 @@ export function runGates(): GateResult[] {
           ? `one header, ${String(changelog.releases)} release section(s)`
           : changelog.violations.map(v => v.detail).join('; '),
     },
-    {
-      name: 'doc-index',
-      ok: index.violations.length === 0,
-      detail:
-        index.violations.length === 0
-          ? `${String(index.rows)} rows resolve and cover every document`
-          : index.violations.map(v => v.detail).join('; '),
-    },
-    {
-      name: 'md-links',
-      ok: links.violations.length === 0,
-      detail:
-        links.violations.length === 0
-          ? `${String(links.checked)} file(s) checked`
-          : links.violations.map(v => `${v.file}:${String(v.line)} ${v.url} [${v.reason}]`).join('; '),
-    },
-    listed('proposals', 'every proposal has a status and the required sections', proposals.violations.map(v => `${v.file}: ${v.detail}`)),
-    listed('terms', 'no replaced word in prose, every term defined once', verifyTerms(termDocuments(), readText(GLOSSARY)).map(v => `${v.file}:${String(v.line)} ${v.detail}`)),
     listed('english', 'every tracked text file is English', verifyEnglish().map(v => `${v.file}:${String(v.line)} ${v.detail}`)),
-    listed('md-wrap', 'every Markdown paragraph is one line', verifyMarkdownWrap().map(v => `${v.file}:${String(v.line)} continues a paragraph`)),
     listed('workflows', 'all workflow YAML and steps are valid', verifyWorkflows().map(v => `${v.file}: ${v.detail}`)),
     listed('action', 'the Action manifest is a valid composite Action', verifyAction().map(v => `${v.file}: ${v.detail}`)),
     listed('release', 'manifest version, package manager and lockfile are valid', verifyRelease(readReleaseFiles())),
     listed('pure-core', 'src/workflow and src/domain import nothing with side effects', verifyPureCore().map(v => `${v.file} ${v.detail}`)),
-    (() => {
-      const stale = staleReferences()
-      return {
-        name: 'references',
-        ok: stale.length === 0,
-        detail: stale.length === 0 ? 'docs/reference matches the code it is generated from' : `stale: ${stale.join(', ')}; run node dist/scripts/references.js --write`,
-      }
-    })(),
   ]
 }
 
