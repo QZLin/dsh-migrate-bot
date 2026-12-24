@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import semver from 'semver'
 import fc from 'fast-check'
-import { planBump, formatManifest, rangeFor, ENGINE_KEY } from '../../src/domain/bump.ts'
+import { planBump, formatManifest, rangeFor, ENGINE_KEY, acceptsTargetWithoutBump } from '../../src/domain/bump.ts'
 import { checkDependencyContract } from '../../src/mechanical/dependencies.ts'
 import { declaredRelease } from '../../src/domain/release.ts'
 
@@ -78,19 +78,12 @@ test('peer expansion preserves existing disjoint constraints across prerelease c
   assert.equal(semver.satisfies(target, expanded), true)
 })
 
-test('unrestricted peers retain old runtime support and explicitly admit prerelease targets', () => {
+test('unrestricted declarations remain unchanged even for prerelease targets', () => {
   const target = '0.2.2-rc.3'
   for (const range of ['*', 'x', '>=0.0.0']) {
     const plan = planBump({ peerDependencies: { [PACKAGE]: range } }, target, { ownVersion: false })
-    const expanded = plan.changes[0]?.to
-    assert.equal(expanded, `>=0.0.0-0 || ^${target}`)
-    assert.ok(expanded !== undefined)
-    for (const old of ['0.0.0', '0.0.1', '9.0.0']) assert.equal(semver.satisfies(old, expanded), true)
-    for (const old of ['0.0.0-0', '0.1.0-alpha.1', '9.0.0-rc.1']) {
-      assert.equal(semver.satisfies(old, expanded, { includePrerelease: true }), true)
-    }
-    assert.equal(semver.satisfies(target, expanded), true)
-    assert.deepEqual(checkDependencyContract(plan.manifest, target, () => [target]), [])
+    assert.deepEqual(plan.changes, [])
+    assert.deepEqual(checkDependencyContract({ peerDependencies: { [PACKAGE]: range } }, target, () => [target]), [])
   }
 })
 
@@ -147,7 +140,7 @@ test('no runtime declaration admits the target by raising the minimum the plugin
       const original = declaration.wrap(range)
       const plan = planBump(original, target, { ownVersion: false })
       const expanded = plan.changes[0]?.to ?? range
-      assert.equal(semver.satisfies(target, expanded), true, `${declaration.name} must admit ${target}`)
+      assert.equal(acceptsTargetWithoutBump(expanded, target), true, `${declaration.name} must admit ${target}`)
       const before = semver.minVersion(range)
       const after = semver.minVersion(expanded)
       assert.ok(before !== null && after !== null)
@@ -179,10 +172,11 @@ test('an engines declaration that already admits the target, or is not a registr
   }
 })
 
-test('development dependencies move to the target even when the old range already admitted it', () => {
+test('development dependencies change only when bounded and excluding the target', () => {
   fc.assert(fc.property(rangeArbitrary, releaseArbitrary, (range, target) => {
     const plan = planBump({ devDependencies: { [PACKAGE]: range } }, target, { ownVersion: false })
-    assert.deepEqual(plan.manifest?.devDependencies, { [PACKAGE]: rangeFor(target) })
+    if (acceptsTargetWithoutBump(range, target)) assert.deepEqual(plan.changes, [])
+    else assert.deepEqual(plan.manifest?.devDependencies, { [PACKAGE]: rangeFor(target) })
   }), { numRuns: 200 })
 })
 

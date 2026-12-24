@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import semver from 'semver'
 import ts from 'typescript'
+import { acceptsTargetWithoutBump } from '../domain/bump.ts'
 
 /**
  * The plugin's dependency contract with the target release.
@@ -48,11 +49,11 @@ export function checkDependencyContract(pkg: unknown, target: string, published:
       if (!versions.includes(target)) {
         if (block === 'peerDependencies' && meta[name]?.optional === true) {
           // npm installs it for nobody, but dsh still holds every peer range to the release, prereleases included.
-          if (!semver.satisfies(target, range, { includePrerelease: true })) findings.push({ message: `${block}: ${name} is "${range}", which dsh refuses on ${target}` })
+          if (!acceptsTargetWithoutBump(range, target) && !semver.satisfies(target, range, { includePrerelease: true })) findings.push({ message: `${block}: ${name} is "${range}", which dsh refuses on ${target}` })
           continue
         }
         findings.push({ message: `${block}: ${name} is not published at ${target}; the harness removed or renamed it (last published ${versions.at(-1) ?? 'never'})` })
-      } else if (!semver.satisfies(target, range)) {
+      } else if (!acceptsTargetWithoutBump(range, target)) {
         findings.push({ message: `${block}: ${name} is "${range}", which does not admit ${target}` })
       }
     }
@@ -116,11 +117,14 @@ function moduleReferences(source: ts.SourceFile): ts.StringLiteralLike[] {
 
 /** The published versions of a package from the npm registry; `undefined` when the lookup fails. */
 export function npmPublishedVersions(name: string, timeoutMs = 60_000): readonly string[] | undefined {
+  for (let attempt = 1; attempt <= 3; attempt++) {
   try {
     const parsed: unknown = JSON.parse(execFileSync('npm', ['view', name, 'versions', '--json'], { encoding: 'utf8', timeout: timeoutMs, stdio: ['ignore', 'pipe', 'ignore'] }))
     if (Array.isArray(parsed)) return parsed.filter((version): version is string => typeof version === 'string')
     return typeof parsed === 'string' ? [parsed] : undefined
   } catch {
-    return undefined
+    if (attempt < 3) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, attempt * 1000)
   }
+  }
+  return undefined
 }

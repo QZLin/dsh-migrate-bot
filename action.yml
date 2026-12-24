@@ -71,7 +71,14 @@ runs:
         package_json_file: ${{ steps.pnpm.outputs.manifest }}
     - shell: bash
       working-directory: ${{ github.action_path }}
-      run: pnpm install --frozen-lockfile
+      run: |
+        for attempt in 1 2 3; do
+          if pnpm install --frozen-lockfile; then
+            exit 0
+          fi
+          if [ "$attempt" -lt 3 ]; then sleep "$((attempt * 5))"; fi
+        done
+        exit 1
     - shell: bash
       working-directory: ${{ github.action_path }}
       run: pnpm run build

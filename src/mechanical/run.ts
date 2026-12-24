@@ -8,6 +8,7 @@ import { checkDependencyContract, checkSourceImports, npmPublishedVersions } fro
 import { dshPeerSpecs, pinDshPeersCommand } from './peers.ts'
 import { scanKeyedSlots, scanPluginShape } from './scan.ts'
 import { typecheckCommand } from './typecheck.ts'
+import { packageManager, snapshotPackageFiles } from '../package-manager.ts'
 
 export interface MechanicalResult {
   ok: boolean
@@ -83,12 +84,13 @@ function packageScripts(pkg: unknown): Record<string, string> {
  */
 function installCommands(root: string, pkg: unknown, dshVersion: string | undefined, published: (name: string) => readonly string[] | undefined, before: string | undefined): string[] {
   const commands: string[] = []
+  const manager = packageManager(root)
   if (pkg !== undefined && !existsSync(join(root, 'node_modules'))) {
-    commands.push('npm install')
+    commands.push(`${manager} install${manager === 'pnpm' ? ' --no-frozen-lockfile' : ''}`)
   }
   if (dshVersion !== undefined && pkg !== undefined) {
     const pin = pinDshPeersCommand(dshPeerSpecs(pkg, dshVersion, published), before)
-    if (pin !== undefined) commands.push(pin)
+    if (pin !== undefined) commands.push(manager === 'npm' ? `${pin} --package-lock=false` : `${manager} add ${manager === 'pnpm' ? '--ignore-workspace-root-check ' : ''}${dshPeerSpecs(pkg, dshVersion, published).join(' ')}`)
   }
   return commands
 }
@@ -100,8 +102,19 @@ function runList(
   timeoutMs: number | undefined,
 ): MechanicalResult {
   const logs: string[] = []
+  const restore = snapshotPackageFiles(root)
+  try {
   for (const command of commands) {
-    const result = runCommand(command, root, extraEnv, timeoutMs)
+    let result = runCommand(command, root, extraEnv, timeoutMs)
+    if (/^(npm|pnpm|yarn) (install|add)\b/.test(command)) {
+      for (let attempt = 2; !result.ok && attempt <= 3; attempt++) {
+        logs.push(`$ ${command}\n${result.output}\nRetry ${attempt}/3`)
+        restore()
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, (attempt - 1) * 1000)
+        result = runCommand(command, root, extraEnv, timeoutMs)
+      }
+      restore()
+    }
     logs.push(`$ ${command}\n${result.output}`)
     if (!result.ok) {
       const log = logs.join('\n')
@@ -110,6 +123,7 @@ function runList(
   }
   const log = logs.join('\n')
   return { ok: true, errors: '', log, checks: 0 }
+  } finally { restore() }
 }
 
 /**
@@ -164,13 +178,14 @@ export function runMechanical(
   }
 
   const scripts = packageScripts(pkg)
+  const manager = packageManager(root)
   const commands = [...prefix]
-  if (scripts.build !== undefined) commands.push('npm run build')
-  if (scripts.typecheck !== undefined) commands.push('npm run typecheck')
+  if (scripts.build !== undefined) commands.push(`${manager} run build`)
+  if (scripts.typecheck !== undefined) commands.push(`${manager} run typecheck`)
   else if (existsSync(join(root, 'tsconfig.json'))) {
     commands.push(typecheckCommand(root, fileURLToPath(import.meta.url)))
   }
-  if (scripts.test !== undefined) commands.push('npm test')
+  if (scripts.test !== undefined) commands.push(`${manager} run test`)
 
   const ran = runList(commands, root, extraEnv, timeoutMs)
   const checks = commands.length - prefix.length

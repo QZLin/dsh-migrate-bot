@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { formatManifest, planBump } from '../domain/bump.ts'
 import { findPlugins } from '../plugins.ts'
 import { inline } from '../render/text.ts'
+import { refreshLockfile, snapshotPackageFiles } from '../package-manager.ts'
 import type { MigrationInput } from '../workflow/model.ts'
 import type { BumpChangeEntry } from '../workflow/model.ts'
 
@@ -28,14 +29,27 @@ export interface BumpResult {
 export function bumpTree(input: BumpInput): BumpResult {
   const plugins = findPlugins(input.workdir)
   const changes: BumpChangeEntry[] = []
+  const restores = plugins.map(plugin => snapshotPackageFiles(join(input.workdir, plugin.dir)))
+  try {
   for (const plugin of plugins) {
     const file = plugin.dir === '' ? 'package.json' : `${plugin.dir}/package.json`
     const path = join(input.workdir, file)
     const original = readFileSync(path, 'utf8')
     const plan = planBump(plugin.manifest, input.target.version, { ownVersion: input.ownVersion })
     if (plan.manifest === undefined) continue
-    writeFileSync(path, formatManifest(original, plan.manifest))
+    const restore = snapshotPackageFiles(join(input.workdir, plugin.dir))
+    try {
+      writeFileSync(path, formatManifest(original, plan.manifest))
+      refreshLockfile(join(input.workdir, plugin.dir))
+    } catch (error) {
+      restore()
+      throw error
+    }
     for (const change of plan.changes) changes.push({ plugin: plugin.name, file, ...change })
+  }
+  } catch (error) {
+    for (const restore of restores.reverse()) restore()
+    throw error
   }
   const detail = changes.length === 0
     ? `every plugin already names ${input.target.tag}`

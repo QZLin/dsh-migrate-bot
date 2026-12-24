@@ -24,8 +24,8 @@ A plugin repository runs the Action with inline YAML or a configuration file; [d
 name: dsh-migrate
 
 on:
-  schedule:
-    - cron: '0 3 * * *'
+  # schedule:
+  #   - cron: '0 3 * * *'
   workflow_dispatch:
 
 permissions:

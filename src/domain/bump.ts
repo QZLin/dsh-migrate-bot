@@ -8,7 +8,7 @@ import semver from 'semver'
  * against: `peerDependencies`, `dependencies`, `optionalDependencies` and
  * `engines.dsh` keep their existing minimum and gain the target only when they
  * did not admit it. `devDependencies` states what the plugin is developed and
- * validated against, so it moves to the target.
+ * validated against, so it moves to the target only if its bounded range excludes it.
  * When the consumer asks for it, the plugin's own `version` rises by a patch.
  * Dependencies outside the harness scope and non-registry references such as
  * a workspace or a `file:` path are left alone.
@@ -61,12 +61,14 @@ export function rangeFor(version: string): string {
 
 /** Add the target to a runtime range without raising the version the plugin already supports. */
 function compatibleRangeFor(range: string, target: string): string {
-  if (semver.satisfies(target, range)) return range
-  // npm collapses `* || ^<prerelease>` to `*`, losing the explicit prerelease.
-  // Spell an unrestricted range as a lower comparator so the union survives.
-  // This also retains every prerelease the harness's wildcard check admitted.
-  const current = new semver.Range(range).range === '' ? '>=0.0.0-0' : range
-  return `${current} || ${rangeFor(target)}`
+  if (acceptsTargetWithoutBump(range, target)) return range
+  return `${range} || ${rangeFor(target)}`
+}
+
+/** An open-ended declaration is a deliberate support policy, not a pin. */
+export function acceptsTargetWithoutBump(range: string, target: string): boolean {
+  return semver.satisfies(target, range) || new semver.Range(range).set.some(branch =>
+    branch.every(comparator => comparator.value === '' || comparator.operator === '>' || comparator.operator === '>='))
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -91,7 +93,7 @@ export function planBump(manifest: Record<string, unknown>, target: string, opti
     for (const [name, range] of Object.entries(entries)) {
       // A workspace, file or git reference is not a registry range.
       if (!name.startsWith(DSH_SCOPE) || typeof range !== 'string' || semver.validRange(range) === null) continue
-      const desired = RUNTIME_BLOCKS.has(block) ? compatibleRangeFor(range, target) : targetRange
+      const desired = acceptsTargetWithoutBump(range, target) ? range : RUNTIME_BLOCKS.has(block) ? compatibleRangeFor(range, target) : targetRange
       if (range === desired) continue
       bumped[name] = desired
       touched = true
