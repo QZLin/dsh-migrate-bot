@@ -23,9 +23,10 @@ updates:
       time: '09:00'
       timezone: Asia/Shanghai
     open-pull-requests-limit: 5
-    # Raise the range in package.json together with the lockfile: consumers of
-    # this package install from the published manifest, not from this lockfile.
-    versioning-strategy: increase
+    # Change package.json only when the declared range excludes the update.
+    # A lockfile-only refresh is unnecessary when the existing range already
+    # contains the candidate version.
+    versioning-strategy: increase-if-necessary
     # Commit and pull request titles carry the conventional type `build` and the
     # scope `deps` or `deps-dev`. Dependabot infers that from the repository's
     # history already, which is the form it proposes; stating it here keeps it
@@ -50,8 +51,3 @@ updates:
       include: scope
     labels:
       - dependencies
-    ignore:
-      # The release process owns this pin: cz bump rewrites it from version_files
-      # in .cz.toml together with package.json, so migrate.yml always runs this
-      # repository's own release rather than one Dependabot picked.
-      - dependency-name: QZLin/dsh-migrate-bot
