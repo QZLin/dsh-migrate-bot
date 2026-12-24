@@ -1,8 +1,7 @@
 /**
- * Gate: every file that states the release version states the same one.
+ * Gate: the manifest is the sole release version source.
  *
- * Commitizen reads and bumps `package.json` and writes
- * the changelog section; the reusable workflow runs the Action of that version.
+ * Changelog history and reusable workflow references are independent of bumps.
  * The composite Action carries no version of its own because a consumer pins the
  * tag, so no manifest outside `package.json` states one. The pnpm lockfile
  * stores dependency resolutions rather than the version, so its root importer is
@@ -12,6 +11,7 @@
 import { join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import { z } from 'zod'
+import semver from 'semver'
 import { readText, REPO_ROOT } from './repo.ts'
 
 export const ACTION_REPOSITORY = 'QZLin/dsh-migrate-bot'
@@ -27,14 +27,6 @@ export interface ReleaseFiles {
 export function readReleaseFiles(): ReleaseFiles {
   const read = (name: string): string => readText(join(REPO_ROOT, name))
   return { packageJson: read('package.json'), pnpmLock: read('pnpm-lock.yaml'), actionYml: read('action.yml'), migrateYml: read('.github/workflows/migrate.yml'), changelog: read('CHANGELOG.md') }
-}
-
-/** The Action version each job of the reusable workflow runs; one unnamed entry when no job names it, which never matches. */
-function migrateUses(migrateYml: string): Array<[string, string | undefined]> {
-  const uses = migrateYml.split('\n').filter(line => line.includes(`uses: ${ACTION_REPOSITORY}@`))
-  return uses.length === 0
-    ? [['migrate.yml', undefined]]
-    : uses.map((line, index): [string, string | undefined] => [`migrate.yml uses #${String(index + 1)}`, line.split('@v')[1]?.trim()])
 }
 
 const manifestSchema = z.object({
@@ -60,11 +52,9 @@ const lockSchema = z.object({
 export function verifyRelease(files: ReleaseFiles): string[] {
   const manifest = manifestSchema.parse(JSON.parse(files.packageJson))
   const version = manifest.version
-  const stated: Array<[string, string | undefined]> = [
-    ...migrateUses(files.migrateYml),
-    ['CHANGELOG.md newest release', files.changelog.split('\n').find(line => line.startsWith('## v'))?.slice(4).split(' ')[0]],
-  ]
-  const problems = stated.flatMap(([where, value]) => value === version ? [] : [`${where} says ${value ?? 'nothing'}, package.json says ${version}`])
+  const problems: string[] = []
+  if (semver.valid(version) === null || version.startsWith('v')) problems.push('package.json version must be a semantic version')
+  if (!files.migrateYml.includes(`uses: ${ACTION_REPOSITORY}@`)) problems.push('migrate.yml must use the Action from this repository')
   if (manifest.packageManager === undefined || !/^pnpm@\d+\.\d+\.\d+$/.test(manifest.packageManager)) {
     problems.push('package.json packageManager must pin an exact pnpm version')
   }

@@ -55,7 +55,7 @@ runs:
     # The Action compiles its own TypeScript on the runner, so no image has to be
     # published and no container runtime is needed. Development dependencies are
     # installed because the build type-checks the tests and the gates too.
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@v7
       with:
         node-version: 24
     # The pnpm version has one source: packageManager in this Action's manifest,
@@ -65,7 +65,7 @@ runs:
       run: |
         echo "manifest=$(node -p "require('node:path').relative(process.env.GITHUB_WORKSPACE, process.env.GITHUB_ACTION_PATH + '/package.json')")" >> "$GITHUB_OUTPUT"
         echo "version=$(node -p "require(process.env.GITHUB_ACTION_PATH + '/package.json').packageManager.replace(/^pnpm@/, '')")" >> "$GITHUB_OUTPUT"
-    - uses: pnpm/action-setup@v4
+    - uses: pnpm/action-setup@v6
       with:
         version: ${{ steps.pnpm.outputs.version }}
         package_json_file: ${{ steps.pnpm.outputs.manifest }}

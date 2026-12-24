@@ -5,11 +5,9 @@ tag_format = "v$version"
 version_scheme = "semver2"
 # Repo-owned so a full `cz changelog` regeneration reproduces the header too.
 template = "CHANGELOG.j2"
-update_changelog_on_bump = true
+update_changelog_on_bump = false
 major_version_zero = false
-version_files = [
-    ".github/workflows/migrate.yml:QZLin/dsh-migrate-bot@",
-]
+version_files = []
 
 # `cz_conventional_commits` hardcodes which commit types can reach the
 # changelog: its `commit_parser` recognizes only feat/fix/refactor/perf, and no

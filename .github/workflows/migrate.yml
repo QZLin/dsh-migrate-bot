@@ -2,10 +2,8 @@
 # concurrency group, so a consumer's workflow is only the triggers and one
 # `uses:` line (examples/workflow.yml).
 #
-# The job runs the Action of this workflow's own release, named by version
-# (commitizen bumps it): the major tag a consumer pins moves to a release whose
-# workflow and Action agree, and a prerelease, which moves no major tag, runs
-# its own Action too.
+# The job follows the Action on main. Only package.json states the release
+# version; releasing does not require editing this workflow.
 #
 # No secret is mapped: a migration consults no model and needs only the
 # workflow's own token.
@@ -69,9 +67,9 @@ jobs:
       verified_tag: ${{ steps.action.outputs.verified_tag }}
       pull_request_url: ${{ steps.action.outputs.pull_request_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: action
-        uses: QZLin/dsh-migrate-bot@v3.2.0
+        uses: QZLin/dsh-migrate-bot@main
         with:
           command: bump
           config_file: ${{ inputs.config_file }}

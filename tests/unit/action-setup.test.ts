@@ -7,6 +7,17 @@ import { join } from 'node:path'
 import { parse } from 'yaml'
 import { REPO_ROOT } from '../../scripts/repo.ts'
 
+test('first-party workflow Actions use Node 24 releases', () => {
+  const files = ['action.yml', ...['test', 'selftest', 'release', 'migrate'].map(name => `.github/workflows/${name}.yml`)]
+  const expected = new Map([['actions/checkout', 'v7'], ['actions/setup-node', 'v7'], ['pnpm/action-setup', 'v6']])
+  for (const file of files) {
+    const source = readFileSync(join(REPO_ROOT, file), 'utf8')
+    for (const match of source.matchAll(/uses:\s*(actions\/checkout|actions\/setup-node|pnpm\/action-setup)@([^\s]+)/g)) {
+      assert.equal(match[2], expected.get(match[1]!), `${file}: ${match[1]} must use a Node 24 release`)
+    }
+  }
+})
+
 test('pnpm setup resolves the Action manifest even when the consumer pins another version', () => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-action-'))
   try {
@@ -26,10 +37,10 @@ test('pnpm setup resolves the Action manifest even when the consumer pins anothe
     })
     assert.equal(result.status, 0, result.stderr)
     const values = Object.fromEntries(readFileSync(output, 'utf8').trim().split('\n').map(line => line.split('=')))
-    const setup = action.runs.steps.find(step => step.uses === 'pnpm/action-setup@v4')
+    const setup = action.runs.steps.find(step => step.uses === 'pnpm/action-setup@v6')
     assert.equal(setup?.with?.package_json_file, '${{ steps.pnpm.outputs.manifest }}')
     assert.equal(setup?.with?.version, '${{ steps.pnpm.outputs.version }}')
-    // pnpm/action-setup v4 reads path.join(GITHUB_WORKSPACE, package_json_file)
+    // pnpm/action-setup reads path.join(GITHUB_WORKSPACE, package_json_file)
     // and rejects a packageManager version different from its version input.
     const manifest = JSON.parse(readFileSync(join(workspace, values.manifest!), 'utf8')) as { packageManager: string }
     assert.equal(manifest.packageManager, `pnpm@${values.version}`)

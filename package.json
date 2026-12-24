@@ -22,7 +22,7 @@
     "test": "pnpm run build && node --test dist/tests/unit/*.test.js dist/tests/integration/*.test.js dist/tests/e2e/mechanical.test.js",
     "gates": "pnpm run build && node dist/scripts/run-gates.js",
     "commit": "cz commit",
-    "bump": "cz bump --changelog"
+    "bump": "cz bump"
   },
   "dependencies": {
     "semver": "^7.8.5",

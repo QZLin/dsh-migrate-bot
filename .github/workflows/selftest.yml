@@ -15,7 +15,7 @@ jobs:
   composite:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The fixture keeps its own test command, so this proves the Action's
       # inputs, outputs and mechanical check on a runner without a container.
       - id: check
