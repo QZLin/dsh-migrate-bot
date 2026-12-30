@@ -7,11 +7,11 @@ import type { Release } from '../workflow/model.ts'
 /**
  * Resolve the target release.
  *
- * `latest` is the newest stable `dsh-v*` tag of the harness repository by
- * semver order. `latest-dev` includes prereleases and is available when a
- * consumer wants to follow development releases. Both are read with
- * `git ls-remote`, which needs no token and shares no API rate limit. Anything
- * else must name one release.
+ * `latest` is the newest stable or release-candidate `dsh-v*` tag of the
+ * harness repository by semver order. `latest-dev` includes all prereleases
+ * and is available when a consumer wants to follow development releases.
+ * Both are read with `git ls-remote`, which needs no token and shares no API
+ * rate limit. Anything else must name one release.
  */
 
 export const HARNESS_REPOSITORY_URL = 'https://github.com/deepseek-ai/deepseek-harness.git'
@@ -22,6 +22,11 @@ const run = promisify(execFile)
 export async function listRemoteTags(url: string): Promise<string[]> {
   const { stdout } = await run('git', ['ls-remote', '--tags', '--refs', url, `${TAG_PREFIX}*`], { timeout: 60_000 })
   return stdout.split('\n').map(line => line.split('refs/tags/')[1] ?? '').filter(tag => tag !== '')
+}
+
+function isStableRelease(release: Release): boolean {
+  const prerelease = semver.prerelease(release.version)
+  return prerelease === null || prerelease[0] === 'rc'
 }
 
 /**
@@ -36,7 +41,7 @@ export async function resolveTarget(requested: string, listTags: (url: string) =
   }
   const releases = (await listTags(HARNESS_REPOSITORY_URL)).flatMap(tag => parseRelease(tag) ?? [])
   const candidates = requested === 'latest'
-    ? releases.filter(release => semver.prerelease(release.version) === null)
+    ? releases.filter(isStableRelease)
     : releases
   const latest = newest(candidates)
   if (latest === undefined) {

@@ -28,7 +28,7 @@ All objects in the configuration schema are strict: unknown or removed keys fail
 
 ## Target selection
 
-- `latest` (default): resolves to the newest stable `dsh-v*` tag in `deepseek-ai/deepseek-harness` by semver order (prereleases are excluded).
+- `latest` (default): resolves to the newest stable or release-candidate `dsh-v*` tag in `deepseek-ai/deepseek-harness` by semver order (alpha and beta prereleases are excluded; RC tags are treated as stable).
 - `latest-dev`: resolves to the newest `dsh-v*` tag including prereleases (for example, `alpha`, `beta`, or `rc`).
 - Explicit version or tag: pass a version such as `0.2.0-rc.2` or a full tag such as `dsh-v0.2.0-rc.2` to pin a specific release.
 

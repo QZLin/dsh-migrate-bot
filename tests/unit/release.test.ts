@@ -28,6 +28,7 @@ test('latest is the newest stable tag and latest-dev includes prereleases', asyn
   assert.equal((await resolveTarget('latest-dev', tags)).tag, 'dsh-v0.2.1-alpha.2')
   assert.equal((await resolveTarget('0.1.7-rc.2', tags)).tag, 'dsh-v0.1.7-rc.2')
   await assert.rejects(resolveTarget('next', tags), /is not `latest`, `latest-dev`/)
-  await assert.rejects(resolveTarget('latest', async () => ['dsh-v0.2.0-rc.2']), /no stable dsh-v\* tag/)
+  assert.equal((await resolveTarget('latest', async () => ['dsh-v0.2.0-rc.2'])).tag, 'dsh-v0.2.0-rc.2')
+  await assert.rejects(resolveTarget('latest', async () => ['dsh-v0.2.1-alpha.2', 'dsh-v0.2.0-beta.1']), /no stable dsh-v\* tag/)
   await assert.rejects(resolveTarget('latest-dev', async () => []), /no dsh-v\* tag/)
 })

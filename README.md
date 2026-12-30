@@ -49,7 +49,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 ```
 
-The default `target: latest` selects the newest stable dsh release. Set `target: latest-dev` when the repository should follow the newest prerelease. To use `.github/dsh-migrate.yml`, omit `config`; use `config_file` for another file path. The [reusable workflow](examples/workflow.yml) accepts the same two configuration inputs. Every configuration key is in the [configuration reference](docs/configuration.md).
+The default `target: latest` selects the newest stable dsh release, including release-candidate (`-rc`) tags. Set `target: latest-dev` when the repository should follow the newest prerelease, including alpha and beta tags. To use `.github/dsh-migrate.yml`, omit `config`; use `config_file` for another file path. The [reusable workflow](examples/workflow.yml) accepts the same two configuration inputs. Every configuration key is in the [configuration reference](docs/configuration.md).
 
 ## The state branch and the badge
 
