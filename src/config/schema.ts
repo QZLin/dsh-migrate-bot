@@ -28,6 +28,8 @@ export const configSchema = z.strictObject({
   }).prefault({}),
   autoMerge: z.boolean().default(false)
     .describe('Merge a passing, non-draft proposal at its recorded head commit; repository rules still apply.'),
+  mergeMethod: z.enum(['rebase', 'merge', 'squash']).default('squash')
+    .describe('The GitHub pull request merge method used when automatic merging is enabled.'),
   proposal: z.strictObject({
     issue: z.boolean().default(false)
       .describe('Open or update a companion issue alongside the proposal pull request (requires repository Issues to be enabled).'),

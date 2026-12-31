@@ -3,7 +3,14 @@ import { GitHubError, slugOf, type GitHubClient, type Repository } from '../gith
 import type { MigrationEvent, Proposal } from '../workflow/model.ts'
 
 /** One merge attempt per run; GitHub enforces rules and atomically checks the head SHA. */
-export async function mergeProposal(github: GitHubClient, repository: Repository, proposal: Proposal, failed: boolean, defaultBranch: string): Promise<MigrationEvent> {
+export async function mergeProposal(
+  github: GitHubClient,
+  repository: Repository,
+  proposal: Proposal,
+  failed: boolean,
+  defaultBranch: string,
+  mergeMethod: 'rebase' | 'merge' | 'squash',
+): Promise<MigrationEvent> {
   const deferred = (detail: string): MigrationEvent => ({ type: 'merge.deferred', detail })
   if (failed || proposal.draft) return deferred('The proposal has failing checks or is a draft; merge it after repairing and verifying it.')
   const path = `/repos/${slugOf(repository)}/pulls/${String(proposal.pullRequest.number)}`
@@ -22,7 +29,7 @@ export async function mergeProposal(github: GitHubClient, repository: Repository
   try {
     const result = await github.rest('PUT', `${path}/merge`, z.object({ merged: z.boolean(), message: z.string() }), {
       sha: proposal.headSha,
-      merge_method: 'merge',
+      merge_method: mergeMethod,
     })
     return result.merged
       ? { type: 'pull-request.closed', number: proposal.pullRequest.number, merged: true }

@@ -9,6 +9,7 @@ test('an empty file yields the defaults', () => {
     const config = parseConfig(raw)
     assert.equal(config.target, 'latest')
     assert.equal(config.autoMerge, false)
+    assert.equal(config.mergeMethod, 'squash')
     assert.equal(config.proposal.issue, false)
     assert.equal(config.bump.ownVersion, true)
     assert.equal(config.checks.boot.enabled, true)
@@ -58,6 +59,13 @@ test('the shipped example configuration validates', () => {
 test('automatic merging is opt-in', () => {
   assert.equal(parseConfig({ autoMerge: true }).autoMerge, true)
   assert.throws(() => parseConfig({ autoMerge: 'yes' }), /autoMerge/)
+})
+
+test('the automatic merge method defaults to squash and accepts GitHub merge methods', () => {
+  for (const mergeMethod of ['rebase', 'merge', 'squash'] as const) {
+    assert.equal(parseConfig({ mergeMethod }).mergeMethod, mergeMethod)
+  }
+  assert.throws(() => parseConfig({ mergeMethod: 'fast-forward' }), /mergeMethod/)
 })
 
 test('companion issue creation is opt-in', () => {

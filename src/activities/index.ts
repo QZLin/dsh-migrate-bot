@@ -59,7 +59,14 @@ export function createActivities(deps: ActivityDeps): ActivityRunner {
         return { event: { type: 'tree.inspected', changed: isTreeChanged(deps.workdir), files: changedPaths(deps.workdir).length } }
       case 'mergeProposal': {
         if (deps.github === undefined || context.proposal === undefined) throw new Error('merging needs a GitHub token and a proposal')
-        return { event: await mergeProposal(deps.github.client, deps.github.repository, context.proposal, context.failure !== undefined, deps.github.defaultBranch) }
+        return { event: await mergeProposal(
+          deps.github.client,
+          deps.github.repository,
+          context.proposal,
+          context.failure !== undefined,
+          deps.github.defaultBranch,
+          context.input.settings.mergeMethod,
+        ) }
       }
       case 'publishProposal': {
         if (deps.github === undefined) throw new Error('publishing needs a GitHub token')

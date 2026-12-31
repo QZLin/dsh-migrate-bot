@@ -99,7 +99,7 @@ ${failing === '' ? '' : `\n${failures.map(check => wrapFenced(neutralizeEmbedHtm
 
 - [ ] The plugin still documents and exposes the entry points its users rely on.
 - [ ] The deployed harness satisfies the plugin's peer dependencies; this workflow does not deploy a harness upgrade.
-- [ ] Merge with a merge commit, and wait for the workflow run before deleting \`dsh-migrate/proposal\`.
+- [ ] Merge the pull request using the repository's preferred method, and wait for the workflow run before deleting \`dsh-migrate/proposal\`.
 `
   return { title, issue, pullRequest }
 }

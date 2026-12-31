@@ -273,8 +273,10 @@ test('the engine enters the production merge activity and persists GitHub confir
 test('released event logs without autoMerge retain manual merging', () => {
   const raw = JSON.parse(JSON.stringify({ kind: 'started', at: '2026-10-10T00:00:00.000Z', run: 'old', input: plain }))
   delete raw.input.settings.autoMerge
+  delete raw.input.settings.mergeMethod
   const entry = logEntrySchema.parse(raw)
   assert.equal(entry.kind === 'started' && entry.input.settings.autoMerge, false)
+  assert.equal(entry.kind === 'started' && entry.input.settings.mergeMethod, 'squash')
 })
 
 test('automatic merging requires at least one successful check', async () => {

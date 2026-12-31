@@ -145,6 +145,7 @@ function migrationInput(runtime: Runtime, target: MigrationInput['target'], veri
       publish: runtime.github !== undefined,
       ownVersion: config.bump.ownVersion,
       autoMerge: config.autoMerge,
+      mergeMethod: config.mergeMethod,
     },
   }
 }

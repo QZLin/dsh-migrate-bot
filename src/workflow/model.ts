@@ -73,6 +73,8 @@ export const settingsSchema = z.strictObject({
   ownVersion: z.boolean(),
   /** Opt-in; released event logs without this field keep manual merging. */
   autoMerge: z.boolean().default(false),
+  /** Existing event logs without this field use GitHub's squash merge method. */
+  mergeMethod: z.enum(['rebase', 'merge', 'squash']).default('squash'),
 })
 export type Settings = z.infer<typeof settingsSchema>
 

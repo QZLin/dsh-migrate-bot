@@ -29,7 +29,7 @@ test('the proposal names the release range, the bump and every check', () => {
   assert.match(docs.issue, /`package\.json` version: `1\.0\.0` → `1\.0\.1`/)
   assert.match(docs.pullRequest, /The checks pass on `dsh-v0\.2\.0`/)
   assert.match(docs.pullRequest, /actions\/runs\/1/)
-  assert.match(docs.pullRequest, /Merge with a merge commit/)
+  assert.match(docs.pullRequest, /Merge the pull request using the repository's preferred method/)
 })
 
 test('a draft proposal carries the failing output and says it is not ready', () => {

@@ -16,6 +16,7 @@ export function settings(overrides: Partial<Settings> = {}): Settings {
     publish: true,
     ownVersion: true,
     autoMerge: false,
+    mergeMethod: 'squash',
     ...overrides,
   }
 }

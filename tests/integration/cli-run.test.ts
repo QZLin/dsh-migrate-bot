@@ -248,6 +248,10 @@ for (const blockedInitially of [false, true]) {
       assert.equal(first.status, 0, first.output)
       const pull = [...github.pulls.values()][0]
       assert.equal(pull?.merged, !blockedInitially)
+      assert.deepEqual(github.requests.find(request => request.method === 'PUT')?.body, {
+        sha: pull?.head.sha,
+        merge_method: 'squash',
+      })
       if (blockedInitially) {
         assert.match(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /Repository rules prevent merging/)
         github.mergeStatus = 200

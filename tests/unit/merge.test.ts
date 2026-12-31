@@ -9,18 +9,33 @@ function setup() {
   const github = new FakeGitHub()
   const published = proposal(9)
   const pull = github.addPull({ number: 9, head: { ref: published.branch, sha: published.headSha } })
-  const merge = (failed = false) => mergeProposal(new GitHubClient('token', { GITHUB_API_URL: 'https://api.test' }, github.fetch), { owner: 'acme', name: 'plugin' }, published, failed, 'main')
+  const merge = (failed = false, mergeMethod: 'rebase' | 'merge' | 'squash' = 'squash') => mergeProposal(
+    new GitHubClient('token', { GITHUB_API_URL: 'https://api.test' }, github.fetch),
+    { owner: 'acme', name: 'plugin' },
+    published,
+    failed,
+    'main',
+    mergeMethod,
+  )
   return { github, published, pull, merge }
 }
 
-test('automatic merging uses the verified SHA and a merge commit, and recovers an interrupted success', async () => {
+test('automatic merging uses squash by default and recovers an interrupted success', async () => {
   const { github, pull, merge, published } = setup()
   assert.deepEqual(await merge(), { type: 'pull-request.closed', number: 9, merged: true })
   assert.equal(pull.merged, true)
-  assert.deepEqual(github.requests.find(request => request.method === 'PUT')?.body, { sha: published.headSha, merge_method: 'merge' })
+  assert.deepEqual(github.requests.find(request => request.method === 'PUT')?.body, { sha: published.headSha, merge_method: 'squash' })
   assert.deepEqual(await merge(), { type: 'pull-request.closed', number: 9, merged: true })
   assert.equal(github.requests.filter(request => request.method === 'PUT').length, 1)
 })
+
+for (const mergeMethod of ['rebase', 'merge', 'squash'] as const) {
+  test(`automatic merging supports the ${mergeMethod} merge method when configured`, async () => {
+    const { github, merge, published } = setup()
+    await merge(false, mergeMethod)
+    assert.deepEqual(github.requests.find(request => request.method === 'PUT')?.body, { sha: published.headSha, merge_method: mergeMethod })
+  })
+}
 
 for (const reason of ['failed', 'recorded draft', 'live draft', 'changed head', 'changed base', 'closed'] as const) {
   test(`automatic merging leaves a ${reason} proposal alone`, async () => {
@@ -56,7 +71,7 @@ test('GitHub checks the SHA atomically when the head changes between the read an
     if (init?.method === 'PUT') pull.head.sha = 'b'.repeat(40)
     return github.fetch(url, init)
   }
-  const event = await mergeProposal(new GitHubClient('token', { GITHUB_API_URL: 'https://api.test' }, fetchImpl), { owner: 'acme', name: 'plugin' }, published, false, 'main')
+  const event = await mergeProposal(new GitHubClient('token', { GITHUB_API_URL: 'https://api.test' }, fetchImpl), { owner: 'acme', name: 'plugin' }, published, false, 'main', 'rebase')
   assert.equal(event.type, 'merge.deferred')
   assert.equal(pull.merged, false)
 })

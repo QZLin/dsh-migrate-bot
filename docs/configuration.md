@@ -14,6 +14,7 @@ All objects in the configuration schema are strict: unknown or removed keys fail
 | `target` | `string` | `'latest'` | The dsh release to bump plugins to: `latest` (newest stable release), `latest-dev` (newest release including prereleases), a version such as `0.2.0-rc.2`, or a `dsh-v*` tag. |
 | `bump.ownVersion` | `boolean` | `true` | Raise each plugin's own `version` by a patch during the dependency update. |
 | `autoMerge` | `boolean` | `false` | Merge a passing, non-draft proposal at its verified head commit; repository rules still apply. |
+| `mergeMethod` | `'rebase' \| 'merge' \| 'squash'` | `'squash'` | GitHub pull request merge method when automatic merging is enabled. |
 | `proposal.issue` | `boolean` | `false` | Open or update a companion issue alongside the proposal pull request (requires repository Issues to be enabled and `issues: write` workflow permission). |
 | `hooks.beforeBump` | `string[]` | `[]` | Repository-root shell commands run before changing versions (`bump` only). |
 | `hooks.afterBump` | `string[]` | `[]` | Repository-root shell commands run after changing versions and before checks (`bump` only). |
@@ -50,7 +51,7 @@ Commands in a phase run sequentially and stop at the first failure. Any command 
 When `autoMerge: true`:
 
 - Only passing, non-draft proposals targeting the default branch are eligible.
-- The merge request is sent to GitHub with the exact verified head commit SHA (`merge_method: 'merge'`).
+- The merge request is sent to GitHub with the exact verified head commit SHA and the configured `mergeMethod` (`squash` by default).
 - Repository branch protection and rulesets still apply. If GitHub blocks the merge (`403`, `405`, or `409`), the proposal stays open and a later run retries.
 
 ## Proposal pull request and optional issue

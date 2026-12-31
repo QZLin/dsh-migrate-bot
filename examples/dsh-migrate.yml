@@ -8,6 +8,8 @@ target: latest
 
 # Opt-in: merge passing, non-draft proposals at their verified head commit.
 # autoMerge: true
+# Automatic merges use squash by default; choose rebase or merge if preferred.
+# mergeMethod: squash
 
 # Opt-in: also open or update a companion issue alongside the proposal PR.
 # By default only the pull request is opened.
